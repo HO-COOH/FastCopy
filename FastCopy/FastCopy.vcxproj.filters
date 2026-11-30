@@ -170,6 +170,9 @@
     <ClCompile Include="RobocopyProcessPool.cpp">
       <Filter>ViewModel\Robocopy</Filter>
     </ClCompile>
+    <ClCompile Include="ProcessIOUpdater.cpp">
+      <Filter>Utils\ProcessIO</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -277,7 +280,7 @@
     <ClInclude Include="ProcessIoCounter.h">
       <Filter>Utils\ProcessIO</Filter>
     </ClInclude>
-    <ClInclude Include="ProcessIOUpdater.hpp">
+    <ClInclude Include="ProcessIOUpdater.h">
       <Filter>Utils\ProcessIO</Filter>
     </ClInclude>
     <ClInclude Include="ImageUtils.h">
@@ -349,6 +352,9 @@
     </ClInclude>
     <ClInclude Include="RobocopyProcessPool.h">
       <Filter>ViewModel\Robocopy</Filter>
+    </ClInclude>
+    <ClInclude Include="KeyFormatter.hpp">
+      <Filter>Utils</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

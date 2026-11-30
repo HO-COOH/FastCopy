@@ -5,4 +5,3 @@ struct Global
 {
 	static inline UIThreadWrapper UIThread;
 };
-

@@ -2,7 +2,7 @@
 
 #include "RobocopyViewModel.g.h"
 #include "PropertyChangeHelper.hpp"
-#include "ProcessIOUpdater.hpp"
+#include "ProcessIOUpdater.h"
 #include <optional>
 #include <chrono>
 #include "RobocopyArgs.h"
@@ -16,7 +16,7 @@
 
 namespace winrt::FastCopy::implementation
 {
-    struct RobocopyViewModel : RobocopyViewModelT<RobocopyViewModel>, PropertyChangeHelper<RobocopyViewModel>, ProcessIOUpdater<RobocopyViewModel>
+    struct RobocopyViewModel : RobocopyViewModelT<RobocopyViewModel>, PropertyChangeHelper<RobocopyViewModel>
     {
         RobocopyViewModel(winrt::hstring const& recordFile, winrt::hstring const& destination);
         ~RobocopyViewModel();
@@ -74,6 +74,7 @@ namespace winrt::FastCopy::implementation
         uint32_t m_useSourceCount{};
         uint32_t m_useDestinationCount{};
         RobocopyProcessPool m_processPool;
+        ProcessIOUpdater m_ioUpdater;
         std::atomic_bool m_robocopyStageFinished{ false };
         std::atomic_bool m_duplicatesFinished{ false };
         FastCopy::TaskbarState m_state{ FastCopy::TaskbarState::Indeterminate };

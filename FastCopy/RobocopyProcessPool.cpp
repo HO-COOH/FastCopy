@@ -8,29 +8,29 @@ void RobocopyProcessPool::Preallocate(size_t count)
 	m_statusCount.store(count, std::memory_order_release);
 }
 
-ProcessStatus RobocopyProcessPool::GetStatus() const noexcept
+ProcessState RobocopyProcessPool::GetState() const noexcept
 {
 	return m_status.load(std::memory_order_acquire);
 }
 
-void RobocopyProcessPool::SetStatus(ProcessStatus status) noexcept
+void RobocopyProcessPool::SetState(ProcessState status) noexcept
 {
 	m_status.store(status, std::memory_order_release);
 }
 
 bool RobocopyProcessPool::WaitIfPaused() const noexcept
 {
-	m_status.wait(ProcessStatus::Pause, std::memory_order_acquire);
-	return m_status.load(std::memory_order_acquire) == ProcessStatus::Running;
+	m_status.wait(ProcessState::Pause, std::memory_order_acquire);
+	return m_status.load(std::memory_order_acquire) == ProcessState::Running;
 }
 
 bool RobocopyProcessPool::AcquireSlot() noexcept
 {
 	while (true)
 	{
-		m_status.wait(ProcessStatus::Pause, std::memory_order_acquire);
+		m_status.wait(ProcessState::Pause, std::memory_order_acquire);
 		auto const st = m_status.load(std::memory_order_acquire);
-		if (st == ProcessStatus::Cancel || st == ProcessStatus::Failed)
+		if (st == ProcessState::Cancel || st == ProcessState::Failed)
 			return false;
 
 		auto const active = m_activeProcesses.load(std::memory_order_acquire);
@@ -68,32 +68,32 @@ void RobocopyProcessPool::registerLaunchedProcess(size_t index, RobocopyProcess&
 {
 	std::lock_guard lock{ m_processMutex };
 	auto const st = m_status.load(std::memory_order_acquire);
-	if (st == ProcessStatus::Failed)
+	if (st == ProcessState::Failed)
 		process.Terminate();
-	else if (st != ProcessStatus::Running)
+	else if (st != ProcessState::Running)
 		process.Suspend();
 	m_launchedCount = index + 1;
 }
 
 void RobocopyProcessPool::Pause()
 {
-	m_status.store(ProcessStatus::Pause, std::memory_order_release);
+	m_status.store(ProcessState::Pause, std::memory_order_release);
 	suspendAll();
 }
 
 void RobocopyProcessPool::Resume()
 {
-	m_status.store(ProcessStatus::Running, std::memory_order_release);
+	m_status.store(ProcessState::Running, std::memory_order_release);
 	resumeAll();
 	m_status.notify_all();
 }
 
 bool RobocopyProcessPool::Cancel()
 {
-	if (m_status.load(std::memory_order_acquire) == ProcessStatus::Failed)
+	if (m_status.load(std::memory_order_acquire) == ProcessState::Failed)
 		return false;
 
-	m_status.store(ProcessStatus::Cancel, std::memory_order_release);
+	m_status.store(ProcessState::Cancel, std::memory_order_release);
 	m_status.notify_all();
 	stopScheduling();
 	suspendAll();
@@ -102,7 +102,7 @@ bool RobocopyProcessPool::Cancel()
 
 void RobocopyProcessPool::Fail()
 {
-	m_status.store(ProcessStatus::Failed, std::memory_order_release);
+	m_status.store(ProcessState::Failed, std::memory_order_release);
 	m_status.notify_all();
 	stopScheduling();
 	terminateAll();

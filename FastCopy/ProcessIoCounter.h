@@ -11,14 +11,10 @@ class ProcessIoCounter
 	IO_COUNTERS m_prev{};
 	std::chrono::steady_clock::time_point m_lastUpdate{};
 public:
-	struct IOCounter
+	struct IOCounterDiff 
 	{
 		ULONGLONG read;
 		ULONGLONG write;
-	};
-
-	struct IOCounterDiff : IOCounter
-	{
 		std::chrono::nanoseconds duration;
 	};
 

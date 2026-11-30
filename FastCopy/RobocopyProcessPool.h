@@ -7,7 +7,7 @@
 #include <vector>
 #include "RobocopyProcessStatus.h"
 
-enum class ProcessStatus
+enum class ProcessState
 {
 	Running,
 	Pause,
@@ -22,8 +22,8 @@ public:
 
 	void Preallocate(size_t count);
 
-	[[nodiscard]] ProcessStatus GetStatus() const noexcept;
-	void SetStatus(ProcessStatus status) noexcept;
+	[[nodiscard]] ProcessState GetState() const noexcept;
+	void SetState(ProcessState status) noexcept;
 	[[nodiscard]] bool WaitIfPaused() const noexcept;
 
 	[[nodiscard]] bool AcquireSlot() noexcept;
@@ -61,6 +61,6 @@ private:
 	size_t m_launchedCount{};
 	std::atomic_size_t m_statusCount{};
 	std::atomic_uint32_t m_activeProcesses{};
-	std::atomic<ProcessStatus> m_status{ ProcessStatus::Running };
+	std::atomic<ProcessState> m_status{ ProcessState::Running };
 	std::atomic_size_t m_remainingProcesses{};
 };

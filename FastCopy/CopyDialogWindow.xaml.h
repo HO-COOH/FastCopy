@@ -13,6 +13,8 @@ namespace winrt::FastCopy::implementation
 
     struct CopyDialogWindow : CopyDialogWindowT<CopyDialogWindow>
     {
+        static inline CopyDialogWindow* Instance;
+
         CopyDialogWindow(WindowEffectHelper& windowEffectHelper, RobocopyViewModel& viewModel);
 
         void InitializeComponent();
@@ -37,13 +39,7 @@ namespace winrt::FastCopy::implementation
         winrt::FastCopy::RobocopyViewModel ViewModel();
         void WindowEx_Closed(winrt::Windows::Foundation::IInspectable const& sender, winrt::Microsoft::UI::Xaml::WindowEventArgs const& args);
 
-
-		static inline winrt::Microsoft::UI::Xaml::Style MenuFlyoutItemNoSubItemStyle{ nullptr };
-        static inline winrt::Microsoft::UI::Xaml::Style MenuFlyoutItemHasSubItemStyle{ nullptr };
-        static inline winrt::Microsoft::UI::Xaml::Style MenuFlyoutSubItemStyle{ nullptr };
         static winrt::hstring GetTextFromKeyboardAccelerators(winrt::Windows::Foundation::Collections::IVector<winrt::Microsoft::UI::Xaml::Input::KeyboardAccelerator> const& keys);
-
-
     private:
         bool m_showSpeedGraph = false;
 		WindowEffectHelper& m_windowEffectHelper;

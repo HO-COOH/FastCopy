@@ -169,9 +169,9 @@ namespace winrt::FastCopy::implementation
 		for (auto& flyoutItem : items)
 		{
 			if (auto normalItem = flyoutItem.try_as<winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem>(); normalItem && normalItem.KeyboardAccelerators().Size() != 0)
-				normalItem.Style(hasSubItem ? CopyDialogWindow::MenuFlyoutItemHasSubItemStyle : CopyDialogWindow::MenuFlyoutItemNoSubItemStyle);
+				normalItem.Style(hasSubItem ? CopyDialogWindow::Instance->MyMenuFlyoutItemHasSubItemStyle() : CopyDialogWindow::Instance->MyMenuFlyoutItemNoSubItemStyle());
 			else if (auto subItem = flyoutItem.try_as<winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutSubItem>(); subItem && hasSubItem && subItem.KeyboardAccelerators().Size() != 0)
-				subItem.Style(CopyDialogWindow::MenuFlyoutSubItemStyle);
+				subItem.Style(CopyDialogWindow::Instance->MyMenuFlyoutSubItemStyle());
 		}
 
 		return items;

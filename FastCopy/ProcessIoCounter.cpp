@@ -9,14 +9,10 @@ ProcessIoCounter::IOCounterDiff ProcessIoCounter::Update()
 
 	IOCounterDiff diff
 	{
-		IOCounter 
-		{
-			.read = nowIo.ReadTransferCount - m_prev.ReadTransferCount,
-			.write = nowIo.WriteTransferCount - m_prev.WriteTransferCount
-		},
-		now - m_lastUpdate
+		.read = nowIo.ReadTransferCount - m_prev.ReadTransferCount,
+		.write = nowIo.WriteTransferCount - m_prev.WriteTransferCount,
+		.duration = now - std::exchange(m_lastUpdate, now)
 	};
-	m_lastUpdate = now;
 	m_prev = nowIo;
 	return diff;
 }

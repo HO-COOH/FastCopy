@@ -32,6 +32,11 @@ static int clampRobocopyMT()
 	return value;
 }
 
+/*
+	returns the file name of a file path, or the folder name of a folder
+	C:\User\SomeFolder\myFile.txt -> myFile
+	C:\User\SomeFolder\  (regardless of how many trailing / or \) -> SomeFolder
+*/
 template<typename Char>
 static constexpr std::basic_string_view<Char> extractFilename(std::basic_string_view<Char> path) noexcept
 {
@@ -342,7 +347,7 @@ namespace winrt::FastCopy::implementation
 			fileBatches[it->second].fileNames.push_back(std::move(fileName));
 		}
 
-		if (!pendingDuplicates.empty() && m_processPool.GetStatus() == ProcessStatus::Running)
+		if (!pendingDuplicates.empty() && m_processPool.GetState() == ProcessState::Running)
 		{
 			Global::UIThread.TryEnqueue([this, duplicates = std::move(pendingDuplicates)]() mutable {
 				for (auto& [src, dst] : duplicates)
@@ -354,7 +359,7 @@ namespace winrt::FastCopy::implementation
 
 		for (auto& batch : fileBatches)
 		{
-			if (m_processPool.GetStatus() != ProcessStatus::Running)
+			if (m_processPool.GetState() != ProcessState::Running)
 				return {};
 
 			bool const useJobFile = batch.fileNames.size() > 1;
@@ -415,7 +420,7 @@ namespace winrt::FastCopy::implementation
 					/*onError*/
 					[this, currentIndex](Error&& error)
 					{
-						if (m_processPool.GetStatus() == ProcessStatus::Failed)
+						if (m_processPool.GetState() == ProcessState::Failed)
 							return;
 
 						//A robocopy ERROR (e.g. access denied). Mark this process failed, collect the message
@@ -538,7 +543,7 @@ namespace winrt::FastCopy::implementation
 						// After robocopy /MIR finishes, the folder is empty but still exists - delete it
 						if (status.m_deleteDestRoot &&
 							!status.m_hasError &&
-							m_processPool.GetStatus() == ProcessStatus::Running)
+							m_processPool.GetState() == ProcessState::Running)
 						{
 							std::error_code ec;
 							std::filesystem::remove_all(status.m_destRootDir, ec);
@@ -610,8 +615,8 @@ namespace winrt::FastCopy::implementation
 
 	void RobocopyViewModel::completeRobocopyStage()
 	{
-		auto const st = m_processPool.GetStatus();
-		if (st == ProcessStatus::Cancel || st == ProcessStatus::Failed)
+		auto const st = m_processPool.GetState();
+		if (st == ProcessState::Cancel || st == ProcessState::Failed)
 			return;
 
 		m_robocopyStageFinished.store(true, std::memory_order_seq_cst);
@@ -644,7 +649,7 @@ namespace winrt::FastCopy::implementation
 		}
 
 		auto workItems = buildWorkItems();
-		if (m_processPool.GetStatus() != ProcessStatus::Running)
+		if (m_processPool.GetState() != ProcessState::Running)
 			co_return;
 
 		if (workItems.empty())
@@ -669,33 +674,33 @@ namespace winrt::FastCopy::implementation
 
 	void RobocopyViewModel::Start()
 	{
-		ProcessIOUpdater::Start(std::chrono::milliseconds{ 100 }, Global::UIThread.m_queue);
-		m_processPool.SetStatus(ProcessStatus::Running);
+		m_ioUpdater.Start(std::chrono::milliseconds{ 200 }, Global::UIThread.m_queue, [this](ProcessIoCounter::IOCounterDiff diff) { OnUpdateCopySpeed(diff); });
+		m_processPool.SetState(ProcessState::Running);
 		//Keep the machine awake for the whole operation. If the PC idle-sleeps mid-copy, on wake the
 		//overlapped pipe read from robocopy can be aborted, which stalls robocopy (its stdout stops
 		//being drained) while the UI stays responsive. ES_SYSTEM_REQUIRED only suppresses the idle
 		//timeout - a deliberate sleep by the user still works.
 		SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
 		runCopyLoopAsync();
-		if (m_processPool.GetStatus() == ProcessStatus::Running)
+		if (m_processPool.GetState() == ProcessState::Running)
 			m_state = TaskbarState::Normal;
 		raisePropertyChange(L"State");
 	}
 	void RobocopyViewModel::TogglePause()
 	{
-		auto const currentStatus = m_processPool.GetStatus();
-		if (currentStatus == ProcessStatus::Cancel || currentStatus == ProcessStatus::Failed)
-			return;
-
-		if (currentStatus == ProcessStatus::Running)
+		switch (m_processPool.GetState())
 		{
-			m_processPool.Pause();
-			m_state = TaskbarState::Paused;
-		}
-		else
-		{
-			m_processPool.Resume();
-			m_state = TaskbarState::Normal;
+			case ProcessState::Cancel:
+			case ProcessState::Failed:
+				return;
+			case ProcessState::Running:
+				m_processPool.Pause();
+				m_state = TaskbarState::Paused;
+				break;
+			case ProcessState::Pause:
+				m_processPool.Resume();
+				m_state = TaskbarState::Normal;
+				break;
 		}
 		raisePropertyChange(L"State");
 	}
@@ -750,7 +755,7 @@ namespace winrt::FastCopy::implementation
 			m_duplicateFileTaskIter = m_duplicateFileTask->begin();
 		}
 
-		while(*m_duplicateFileTaskIter != m_duplicateFileTask->end() && m_processPool.GetStatus() == ProcessStatus::Running)
+		while(*m_duplicateFileTaskIter != m_duplicateFileTask->end() && m_processPool.GetState() == ProcessState::Running)
 		{
 			auto duplicate = **m_duplicateFileTaskIter;
 			auto file1 = winrt::get_self<FileInfoViewModel>(duplicate.File1());
@@ -846,7 +851,7 @@ namespace winrt::FastCopy::implementation
 		if (hasErrors)
 		{
 			//The operation finished but some items failed. Publish the joined error text (shown by CopyDialogWindow's ErrorText) and mark the operation failed.
-			m_processPool.SetStatus(ProcessStatus::Failed);
+			m_processPool.SetState(ProcessState::Failed);
 
 			Global::UIThread.TryEnqueue([this] {
 				m_state = TaskbarState::Failed;
@@ -854,7 +859,7 @@ namespace winrt::FastCopy::implementation
 				raisePropertyChange(L"State");
 			});
 
-			Stop();
+			m_ioUpdater.Stop();
 			auto formatString = GetStringResource(L"CopyFailedNotificationFormatString");
 			Notification::SendFailed(
 				std::vformat(std::wstring_view{ formatString }, std::make_wformat_args(m_destination)).data(),
@@ -871,7 +876,7 @@ namespace winrt::FastCopy::implementation
 			std::vformat(std::wstring_view{formatString}, std::make_wformat_args(operationStringData, finishedFilesCount, m_destination)).data(),
 			m_destination
 		);
-		Stop();
+		m_ioUpdater.Stop();
 
 		//Force one final progress update: raiseProgressChange() is throttled, so the last per-file
 		//notification may have been dropped and the bar would stay short of 100%. Enqueued before the
