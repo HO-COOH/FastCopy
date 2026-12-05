@@ -52,10 +52,10 @@ namespace winrt::FastCopy::implementation
 
     void SpeedGraph::setSpeed(double percent, uint64_t speed)
     {
-		auto const [newScaleRatio, needAnimation] = m_graphData.SetSpeed(percent, speed);
+		auto const [scaleChanged, needAnimation] = m_graphData.SetSpeed(percent, speed);
         
-        if (newScaleRatio != 1.0f)
-            resizeGraphPoint(newScaleRatio);
+        if (scaleChanged)
+            resizeGraphPoint();
         
         if (needAnimation)
         {
@@ -71,9 +71,8 @@ namespace winrt::FastCopy::implementation
             m_hasData = true;
         }
     }
-    void SpeedGraph::resizeGraphPoint(float ratio)
+    void SpeedGraph::resizeGraphPoint()
     {
-        m_graphData.SetRatio(ratio);
         ScaleDownAnimation().To(m_graphData.GetRatio());
         ScaleDown().Begin();
     }

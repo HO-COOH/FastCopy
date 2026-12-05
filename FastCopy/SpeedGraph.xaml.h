@@ -39,7 +39,7 @@ namespace winrt::FastCopy::implementation
         /**
          * @brief Recalculate graph point because of the speed scale changed
          */
-        void resizeGraphPoint(float ratio);
+        void resizeGraphPoint();
 
         /**
          * @brief Make animation when the scale is changed

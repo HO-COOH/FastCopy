@@ -8,15 +8,6 @@ winrt::Microsoft::UI::Xaml::Media::PointCollection& SpeedGraphData::Points()
     return m_points;
 }
 
-void SpeedGraphData::addInitialPointIfNeeded(uint32_t& count)
-{
-    if (count == 0)
-    {
-        m_points.Append({ 0, m_graphSize.Height });
-        ++count;
-    }
-}
-
 SpeedGraphData::SetSpeedResult SpeedGraphData::SetSpeed(double percent, uint64_t speed)
 {
     SetSpeedResult result;
@@ -28,19 +19,16 @@ SpeedGraphData::SetSpeedResult SpeedGraphData::SetSpeed(double percent, uint64_t
     if (percent <= m_currentPercent)
         return result;
 
-    if (!m_points)
-        return result;
-
     m_currentPercent = percent;
 
-    auto count = m_points.Size();
+    auto const count = m_points.Size();
     float const x = percent / 100.0 * m_graphSize.Width;
 
 
     if (m_currentMax < speed)
     {
-        result.newScaleRatio = static_cast<float>(m_currentMax) / speed;
         m_currentMax = speed;
+        result.scaleChanged = true;
     }
 
     auto const y = getY(speed);
@@ -49,19 +37,31 @@ SpeedGraphData::SetSpeedResult SpeedGraphData::SetSpeed(double percent, uint64_t
     switch (count)
     {
         case 0:
-            addInitialPointIfNeeded(count);
-            // add first real points
+            // the polygon starts at the bottom-left corner, followed by the first real point
+            m_points.Append({ 0, m_graphSize.Height });
             m_points.Append({ x, y });
+			m_lastX = x;
             break;
         case 2:
             // now we can show the graph by adding this data point and the bottom point of the graph so that the polygon end at the axis
             m_points.Append({ x, y });
             m_points.Append({ x, m_graphSize.Height });
+            m_lastX = x;
             break;
         default:
-            // we modify last point (which is the bottom point of the graph) to the new data point, and add a new bottom point
-            m_points.SetAt(m_points.Size() - 1, { x, y });
-            m_points.Append({ x, m_graphSize.Height });
+            if (x - m_lastX < 1.0f)
+            {
+                // the new point snaps to the same x-coord as the last point, we simply change its value without adding a new point
+                m_points.SetAt(count - 2, { x, y });
+				m_points.SetAt(count - 1, { x, m_graphSize.Height });
+            }
+            else
+            {
+                // we modify last point (which is the bottom point of the graph) to the new data point, and add a new bottom point
+                m_points.SetAt(count - 1, { x, y });
+                m_points.Append({ x, m_graphSize.Height });
+                m_lastX = x;
+            }
             break;
     }
 
