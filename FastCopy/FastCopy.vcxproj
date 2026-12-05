@@ -235,6 +235,10 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClInclude Include="..\Public\ModulePath.h" />
     <ClInclude Include="..\Public\PropertyDescription.h" />
     <ClInclude Include="..\Public\ShellItem2.h" />
+    <ClInclude Include="ExtendedFileInfo.h">
+      <DependentUpon>ExtendedFileInfo.idl</DependentUpon>
+      <SubType>Code</SubType>
+    </ClInclude>
     <ClInclude Include="KeyFormatter.hpp" />
     <ClInclude Include="MatchLineBreak.hpp" />
     <ClInclude Include="ProcessInjectHandler.hpp" />
@@ -309,7 +313,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     </ClInclude>
     <ClInclude Include="ProcessIoCounter.h" />
     <ClInclude Include="ProcessIOUpdater.h" />
-    <ClInclude Include="PropertyChangeHelper.hpp" />
     <ClInclude Include="ReadableUnitConverter.h" />
     <ClInclude Include="ReadableUnitConverterWinRT.h">
       <DependentUpon>ReadableUnitConverterWinRT.idl</DependentUpon>
@@ -404,6 +407,10 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     </ClCompile>
     <ClCompile Include="..\Public\PropertyDescription.cpp" />
     <ClCompile Include="..\Public\ShellItem2.cpp" />
+    <ClCompile Include="ExtendedFileInfo.cpp">
+      <DependentUpon>ExtendedFileInfo.idl</DependentUpon>
+      <SubType>Code</SubType>
+    </ClCompile>
     <ClCompile Include="ProcessInjectHandler.cpp" />
     <ClCompile Include="ProcessIOUpdater.cpp" />
     <ClCompile Include="RobocopyProcessPool.cpp" />
@@ -538,6 +545,9 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <Midl Include="CopyDialogWindow.idl">
       <DependentUpon>CopyDialogWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
+    </Midl>
+    <Midl Include="ExtendedFileInfo.idl">
+      <SubType>Designer</SubType>
     </Midl>
     <Midl Include="FileCompareViewModel.idl">
       <SubType>Designer</SubType>

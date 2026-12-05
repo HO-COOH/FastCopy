@@ -62,11 +62,11 @@
                                 Margin="0,0,10,0"
                                 FontSize="10"
                                 FontWeight="SemiBold"
-                                Text="{x:Bind name}" />
+                                Text="{x:Bind Name}" />
                             <TextBlock
                                 Grid.Column="1"
                                 FontSize="10"
-                                Text="{x:Bind value}" />
+                                Text="{x:Bind Value}" />
                         </Grid>
                     </DataTemplate>
 

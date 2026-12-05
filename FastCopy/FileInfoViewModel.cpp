@@ -15,6 +15,7 @@
 #include "ShellItem2.h"
 #include "PropertyDescription.h"
 #include "RobocopyViewModel.h"
+#include "ExtendedFileInfo.h"
 
 namespace winrt::FastCopy::implementation
 {
@@ -79,27 +80,26 @@ namespace winrt::FastCopy::implementation
 
 	winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable> FileInfoViewModel::tooltipInfo()
 	{
-		std::vector<winrt::Windows::Foundation::IInspectable> m_tooltipInfo;
-		m_tooltipInfo.reserve(4);
-		for (auto key: 
-			{
-				PKEY_FileDescription,
-				PKEY_Software_ProductName,
-				PKEY_FileVersion,
-				PKEY_Copyright 
-			})
+		static std::array propertyDescription
 		{
-			try 
-			{
-				auto value = m_shellItem.GetString(key);
-				if (!value)
-					continue;
-				m_tooltipInfo.push_back(winrt::box_value(winrt::FastCopy::ExtendedFileInfo{ 
-					.name = PropertyDescription{key}.GetDisplayName().get(),
-					.value = value.get() 
-				}));
-			}
-			catch(...){}
+			std::pair{ PKEY_FileDescription, winrt::hstring{ PropertyDescription{ PKEY_FileDescription }.GetDisplayName().get() } },
+			std::pair{ PKEY_Software_ProductName, winrt::hstring{ PropertyDescription{ PKEY_Software_ProductName }.GetDisplayName().get() } },
+			std::pair{ PKEY_FileVersion, winrt::hstring{ PropertyDescription{ PKEY_FileVersion }.GetDisplayName().get() } },
+			std::pair{ PKEY_Copyright, winrt::hstring{ PropertyDescription{ PKEY_Copyright }.GetDisplayName().get() } }
+		};
+
+		std::vector<winrt::Windows::Foundation::IInspectable> m_tooltipInfo;
+		m_tooltipInfo.reserve(propertyDescription.size());
+		for (auto const& [key, description] : propertyDescription)
+		{
+			auto value = m_shellItem.GetString(key);
+			if (!value)
+				continue;
+
+			m_tooltipInfo.push_back(winrt::make<ExtendedFileInfo>( 
+				description,
+				value.get() 
+			));
 		}
 		return winrt::single_threaded_vector(std::move(m_tooltipInfo));
 	}

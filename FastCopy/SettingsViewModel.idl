@@ -1,6 +1,5 @@
 ﻿namespace FastCopy
 {
-    [bindable]
     [default_interface]
     runtimeclass SettingsViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {

@@ -9,7 +9,6 @@ namespace FastCopy
      *      last modified time
      * See usage in CopyDialog.xaml
      */
-    [bindable]
     [default_interface]
     runtimeclass TilesControl : Microsoft.UI.Xaml.Controls.ItemsControl
     {

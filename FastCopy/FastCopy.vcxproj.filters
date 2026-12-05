@@ -58,6 +58,9 @@
     <Midl Include="ReadableUnitConverterWinRT.idl">
       <Filter>Views</Filter>
     </Midl>
+    <Midl Include="ExtendedFileInfo.idl">
+      <Filter>ViewModel\Robocopy</Filter>
+    </Midl>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -176,9 +179,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
-    <ClInclude Include="PropertyChangeHelper.hpp">
-      <Filter>ViewHelper</Filter>
-    </ClInclude>
     <ClInclude Include="resource.h" />
     <ClInclude Include="ReadableUnitConverter.h">
       <Filter>Converter</Filter>

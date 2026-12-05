@@ -1,12 +1,5 @@
 namespace FastCopy
 {
-    struct ExtendedFileInfo
-    {
-        String name;
-        String value;
-    };
-
-    [bindable]
     [default_interface]
     runtimeclass FileInfoViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {

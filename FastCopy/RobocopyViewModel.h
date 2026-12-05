@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "RobocopyViewModel.g.h"
-#include "PropertyChangeHelper.hpp"
+#include <include/PropertyChangeHelper.hpp>
 #include "ProcessIOUpdater.h"
 #include <optional>
 #include <chrono>
@@ -16,7 +16,7 @@
 
 namespace winrt::FastCopy::implementation
 {
-    struct RobocopyViewModel : RobocopyViewModelT<RobocopyViewModel>, PropertyChangeHelper<RobocopyViewModel>
+    struct RobocopyViewModel : RobocopyViewModelT<RobocopyViewModel>, MvvmHelper::PropertyChangeHelper<RobocopyViewModel>
     {
         RobocopyViewModel(winrt::hstring const& recordFile, winrt::hstring const& destination);
         ~RobocopyViewModel();

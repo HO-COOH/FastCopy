@@ -10,7 +10,6 @@ namespace FastCopy
         Failed
     };
 
-    [bindable]
     [default_interface]
     runtimeclass TaskbarControl : Microsoft.UI.Xaml.Controls.Control
     {

@@ -1,0 +1,9 @@
+namespace FastCopy
+{
+    [default_interface]
+    runtimeclass ExtendedFileInfo
+    {
+        String Name{ get; };
+        String Value{ get; };
+    }
+}
