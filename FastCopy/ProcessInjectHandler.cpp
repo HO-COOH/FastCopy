@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "ProcessInjectHandler.hpp"
 #include <filesystem>
+#include <print>
 #include <string>
 #include "KnownFolderPath.h"
 #include "RobocopyInjectDll.h"
@@ -21,7 +22,7 @@ bool ProcessInjectHandler::hasEnglishResource()
 void ProcessInjectHandler::injectProcess(HANDLE hProcess, HANDLE hThread)
 {
 	auto const& path = RobocopyInjectDll::Path();
-	std::wcout << L"Injecting dll: " << path << L'\n';
+	std::println("Injecting dll: {}", winrt::to_string(path));
 
 	auto const pathSize = (path.size() + 1) * sizeof(wchar_t);
 

@@ -31,10 +31,3 @@ namespace winrt::FastCopy::implementation
         RobocopyViewModel& m_robocopyViewModel;
     };
 }
-
-//namespace winrt::FastCopy::factory_implementation
-//{
-//    struct FileInfoViewModel : FileInfoViewModelT<FileInfoViewModel, implementation::FileInfoViewModel>
-//    {
-//    };
-//}

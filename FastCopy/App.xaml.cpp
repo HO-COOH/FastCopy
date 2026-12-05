@@ -18,7 +18,6 @@
 #include "Global.h"
 #include "RobocopyViewModel.h"
 #include "SettingsViewModel.h"
-#include "CommandLineHandler.h"
 #include "KeyboardHookController.h"
 #include "WindowHelper.h"
 
@@ -36,10 +35,9 @@ namespace winrt::FastCopy::implementation
         co_await winrt::resume_on_signal(completionEvent.get());
         co_return impl->Result;
     }
-    App::App()
+    App::App(AppLaunchMode mode, Command& command) : m_launchMode{ mode }, m_command{ command }
     {
         InitializeComponent();
-
 
 
 #if defined _DEBUG && !defined DISABLE_XAML_GENERATED_BREAK_ON_UNHANDLED_EXCEPTION
@@ -63,7 +61,7 @@ namespace winrt::FastCopy::implementation
             KeyboardHookController::Start();
             m_settingsViewModel = winrt::make_self<SettingsViewModel>();
             m_windowEffectHelper.emplace(*m_settingsViewModel);
-            CommandLineHandler::AppLaunchMode == AppLaunchMode::LaunchSettings ? launchSettings() : normalLaunch();
+            m_launchMode == AppLaunchMode::LaunchSettings ? launchSettings() : normalLaunch();
         }
         catch (winrt::hresult_error const& e)
         {
@@ -111,9 +109,9 @@ namespace winrt::FastCopy::implementation
 
     void App::normalLaunch()
     {
-        auto const destination = Command::Get().GetDestination();
+        auto const destination = m_command.GetDestination();
         //destination could be empty if delete is invoked
-        winrt::hstring recordFile{ Command::Get().RecordFile() };
+        winrt::hstring recordFile{ m_command.RecordFile() };
         m_robocopyViewModel = winrt::make_self<RobocopyViewModel>(recordFile, destination);
 #ifndef _DEBUG
         if (recordFile.empty())

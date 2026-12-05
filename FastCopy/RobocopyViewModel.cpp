@@ -68,9 +68,9 @@ namespace winrt::FastCopy::implementation
 	{
 		switch (m_recordFile.GetOperation())
 		{
-			case CopyOperation::Copy: return ToCapital(GetStringResource(L"CopyOperation"));
-			case CopyOperation::Move: return ToCapital(GetStringResource(L"MoveOperation"));
-			case CopyOperation::Delete: return ToCapital(GetStringResource(L"DeleteOperation"));
+			case CopyOperation::Copy: return GetStringResource(L"CopyOperation");
+			case CopyOperation::Move: return GetStringResource(L"MoveOperation");
+			case CopyOperation::Delete: return GetStringResource(L"DeleteOperation");
 			default: throw std::runtime_error{ "Invalid operation" };
 		}
 	}

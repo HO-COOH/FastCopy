@@ -102,9 +102,6 @@
     <ClCompile Include="NewFile.cpp">
       <Filter>Utils\Robocopy\Output</Filter>
     </ClCompile>
-    <ClCompile Include="CommandLineHandler.cpp">
-      <Filter>App</Filter>
-    </ClCompile>
     <ClCompile Include="CommandLine.cpp">
       <Filter>App</Filter>
     </ClCompile>
@@ -230,9 +227,6 @@
     </ClInclude>
     <ClInclude Include="NewFile.h">
       <Filter>Utils\Robocopy\Output</Filter>
-    </ClInclude>
-    <ClInclude Include="CommandLineHandler.h">
-      <Filter>App</Filter>
     </ClInclude>
     <ClInclude Include="CommandLine.h">
       <Filter>App</Filter>

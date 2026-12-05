@@ -12,11 +12,10 @@
 LONG ScaleForDpi(UINT value, UINT dpi);
 
 
-struct MonitorInfo
+namespace MonitorInfo
 {
-	static MONITORINFO GetFromPoint(POINT p);
-	static MONITORINFO GetPrimary();
-	static MONITORINFO GetFromWindow(HWND hwnd);
+	MONITORINFO GetPrimary();
+	MONITORINFO GetFromWindow(HWND hwnd);
 };
 
 /**

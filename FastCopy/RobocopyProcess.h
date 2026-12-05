@@ -16,9 +16,9 @@
 #include <boost/asio/use_awaitable.hpp>
 #include <algorithm>
 #include <cstdlib>
-#include <iostream>
 #include <iterator>
 #include <optional>
+#include <print>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -162,7 +162,7 @@ private:
 			{
 				auto const n = co_await boost::asio::async_read_until(pipeOut, buf, MatchLineBreak{}, boost::asio::use_awaitable);
 				std::string_view const rawLine{ outBuf.data(), n };
-				std::cout << rawLine << '\n';
+				std::println("{}", rawLine);
 
 				auto const data = trimLine(rawLine);
 
@@ -211,7 +211,7 @@ private:
 		}
 		catch (std::exception const& e)
 		{
-			std::cerr << "[E]: " << e.what() << '\n';
+			std::println(stderr, "[E]: {}", e.what());
 			Terminate();
 		}
 
@@ -222,8 +222,7 @@ private:
 		{
 			auto const rawExitCode = static_cast<DWORD>(m_child.native_exit_code());
 			auto const exitCode = static_cast<RoboCopyExitCodes>(rawExitCode);
-			std::wcout << L"[robocopy] exit code " << rawExitCode << L": "
-				<< GetRobocopyExitCodeDescription(exitCode) << L'\n';
+			std::println("[robocopy] exit code {}: {}", rawExitCode, GetRobocopyExitCodeDescription(exitCode));
 
 			if (!injectionVerified && childClosedPipe)
 			{

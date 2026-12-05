@@ -246,7 +246,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClInclude Include="WindowEffectHelper.h" />
     <ClInclude Include="AppLaunchMode.h" />
     <ClInclude Include="CommandLine.h" />
-    <ClInclude Include="CommandLineHandler.h" />
     <ClInclude Include="ConfirmDeleteFileWindow.xaml.h">
       <DependentUpon>ConfirmDeleteFileWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
@@ -416,7 +415,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClCompile Include="RobocopyProcessPool.cpp" />
     <ClCompile Include="WindowEffectHelper.cpp" />
     <ClCompile Include="CommandLine.cpp" />
-    <ClCompile Include="CommandLineHandler.cpp" />
     <ClCompile Include="ConfirmDeleteFileWindow.xaml.cpp">
       <DependentUpon>ConfirmDeleteFileWindow.xaml</DependentUpon>
       <SubType>Code</SubType>

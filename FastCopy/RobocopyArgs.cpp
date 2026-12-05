@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "RobocopyArgs.h"
-#include <iostream>
+#include <format>
+#include <print>
 
 static void appendEscapedBraces(std::wstring& out, std::wstring_view str)
 {
@@ -30,7 +31,7 @@ static auto sanitizeQuotedDirArg(std::wstring_view dir, bool escapeBraces)
 
 std::wstring const& RobocopyArgsBuilder::Build() const
 {
-	std::wcout << L"robocopy " << m_arg << L'\n';
+	std::println("robocopy {}", winrt::to_string(m_arg));
 	assert(m_sourceSet && m_destinationSet);
 	return m_arg;
 }

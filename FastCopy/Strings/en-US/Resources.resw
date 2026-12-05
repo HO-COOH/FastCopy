@@ -133,7 +133,7 @@
     <value>copying</value>
   </data>
   <data name="CopyOperation" xml:space="preserve">
-    <value>copy</value>
+    <value>Copy</value>
   </data>
   <data name="CreateTimeAbbreviation.Text" xml:space="preserve">
     <value>C</value>
@@ -151,7 +151,7 @@
     <value>deleted</value>
   </data>
   <data name="DeleteOperation" xml:space="preserve">
-    <value>delete</value>
+    <value>Delete</value>
   </data>
   <data name="Deleting" xml:space="preserve">
     <value>deleting</value>
@@ -193,7 +193,7 @@
     <value>moved</value>
   </data>
   <data name="MoveOperation" xml:space="preserve">
-    <value>move</value>
+    <value>Move</value>
   </data>
   <data name="Moving" xml:space="preserve">
     <value>moving</value>

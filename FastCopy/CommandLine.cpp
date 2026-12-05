@@ -7,7 +7,7 @@
 #pragma comment(lib, "Shell32.lib")
 
 
-void Command::Set(PWSTR cmd)
+Command::Command(PWSTR cmd)
 {
     int argc{};
     auto argv = CommandLineToArgvW(cmd, &argc);
@@ -24,25 +24,12 @@ void Command::Set(PWSTR cmd)
     }
 }
 
-Command& Command::Get()
-{
-    static Command s_instance;
-    return s_instance;
-}
-
 winrt::hstring Command::GetDestination()
 {
     auto destination = m_args[0].substr(protocol.size(), m_args[0].find(L"|") - protocol.size());
     bool const isQuoted = destination.starts_with(L"\"");
     assert(isQuoted && destination.ends_with(L"\""));
     return winrt::hstring{ isQuoted ? destination.substr(1, destination.size() - 2) : std::move(destination) };
-}
-
-static auto GetLocalDataFolder()
-{
-    static auto ret = winrt::Windows::Storage::ApplicationData::Current().LocalCacheFolder().Path() + L"\\Local";
-    std::filesystem::remove_all((ret + L"\\Microsoft").data());
-    return ret;
 }
 
 std::wstring Command::RecordFile()

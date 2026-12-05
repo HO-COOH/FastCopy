@@ -96,32 +96,25 @@ void BringToForeground(HWND hwnd)
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
 
-MONITORINFO MonitorInfo::GetFromPoint(POINT p)
+namespace MonitorInfo
 {
-    MONITORINFO info
+    MONITORINFO GetPrimary()
     {
-        .cbSize = sizeof(info)
-    };
-    GetMonitorInfo(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), &info);
-    return info;
-}
+        MONITORINFO info
+        {
+            .cbSize = sizeof(info)
+        };
+        GetMonitorInfoW(MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY), &info);
+        return info;
+    }
 
-MONITORINFO MonitorInfo::GetPrimary()
-{
-    MONITORINFO info
+    MONITORINFO GetFromWindow(HWND hwnd)
     {
-        .cbSize = sizeof(info)
-    };
-    GetMonitorInfo(MonitorFromPoint(POINT{}, MONITOR_DEFAULTTOPRIMARY), &info);
-    return info;
-}
-
-MONITORINFO MonitorInfo::GetFromWindow(HWND hwnd)
-{
-    MONITORINFO info
-    {
-        .cbSize = sizeof(info)
-    };
-    GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info);
-    return info;
+        MONITORINFO info
+        {
+            .cbSize = sizeof(info)
+        };
+        GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info);
+        return info;
+    }
 }
