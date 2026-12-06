@@ -33,7 +33,7 @@ static std::wstring xmlEscape(std::wstring_view text)
 //Clicking it makes Windows launch this packaged app through its registered "fastcopy" protocol,
 //delivering the URI on the command line (handled by CommandLineHandler). This needs no COM
 //activator and no WinAppSDK notification runtime, so it works on Windows 10 1809+ (build 17763).
-static std::wstring makeOpenUri(winrt::hstring const& destination)
+static std::wstring makeOpenUri(std::wstring const& destination)
 {
 	auto const encoded = winrt::Windows::Foundation::Uri::EscapeComponent(destination);
 	return std::format(L"fastcopy://open?{}", std::wstring_view{ encoded });
@@ -43,7 +43,7 @@ static std::wstring makeOpenUri(winrt::hstring const& destination)
 //system "Dismiss" action. The whole toast body also activates the Open URI when clicked. openButtonStyle
 //is a hint-buttonStyle value ("Success"/"Critical") tinting the Open button; useButtonStyle on the
 //toast is what enables those colors.
-static std::wstring buildToastXml(winrt::hstring const& prompt, winrt::hstring const& destination, std::wstring_view openButtonStyle)
+static std::wstring buildToastXml(std::wstring_view prompt, std::wstring const& destination, std::wstring_view openButtonStyle)
 {
 	auto const openUri = xmlEscape(makeOpenUri(destination));
 	return std::format(
@@ -79,7 +79,7 @@ namespace Notification
 			| Open  |  			| Dismiss|
 			---------  			---------
 	*/
-	void SendSuccess(winrt::hstring prompt, winrt::hstring destination)
+	void SendSuccess(std::wstring_view prompt, std::wstring const& destination)
 	{
 		if (!Settings{}.Get<bool>(Settings::Notify, true))
 			return;
@@ -93,7 +93,7 @@ namespace Notification
 			| Open  |   | Dismiss |
 			---------   ---------
 	*/
-	void SendFailed(winrt::hstring prompt, winrt::hstring destination)
+	void SendFailed(std::wstring_view prompt, std::wstring const& destination)
 	{
 		showToast(buildToastXml(prompt, destination, L"Critical"));
 	}

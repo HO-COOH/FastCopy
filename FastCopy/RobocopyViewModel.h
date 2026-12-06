@@ -3,7 +3,6 @@
 #include "RobocopyViewModel.g.h"
 #include <include/PropertyChangeHelper.hpp>
 #include "ProcessIOUpdater.h"
-#include <optional>
 #include <chrono>
 #include "RobocopyArgs.h"
 #include "RobocopyJobFile.h"
@@ -13,12 +12,28 @@
 #include <filesystem>
 #include <mutex>
 #include "RobocopyProcessPool.h"
+#include "FileCompareViewModel.h"
+#include "ObservableVectorBase.hpp"
 
 namespace winrt::FastCopy::implementation
 {
-    struct RobocopyViewModel : RobocopyViewModelT<RobocopyViewModel>, MvvmHelper::PropertyChangeHelper<RobocopyViewModel>
+    //CopyDialogWindow's ItemsRepeater only takes the IInspectable collection interfaces, so this implements both sets
+    struct DuplicateFileList : winrt::implements<DuplicateFileList,
+            winrt::Windows::Foundation::Collections::IObservableVector<winrt::FastCopy::FileCompareViewModel>,
+            winrt::Windows::Foundation::Collections::IVector<winrt::FastCopy::FileCompareViewModel>,
+            winrt::Windows::Foundation::Collections::IVectorView<winrt::FastCopy::FileCompareViewModel>,
+            winrt::Windows::Foundation::Collections::IIterable<winrt::FastCopy::FileCompareViewModel>,
+            winrt::Windows::Foundation::Collections::IObservableVector<winrt::Windows::Foundation::IInspectable>,
+            winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable>,
+            winrt::Windows::Foundation::Collections::IVectorView<winrt::Windows::Foundation::IInspectable>,
+            winrt::Windows::Foundation::Collections::IIterable<winrt::Windows::Foundation::IInspectable>>,
+        ObservableVectorBase<winrt::FastCopy::FileCompareViewModel, winrt::com_ptr<FileCompareViewModel>>
     {
-        RobocopyViewModel(winrt::hstring const& recordFile, winrt::hstring const& destination);
+    };
+
+    struct RobocopyViewModel :RobocopyViewModelT<RobocopyViewModel>, MvvmHelper::PropertyChangeHelper<RobocopyViewModel>
+    {
+        RobocopyViewModel(winrt::hstring const& recordFile, std::filesystem::path destination);
         ~RobocopyViewModel();
 
 #pragma region ICopyBase
@@ -36,7 +51,7 @@ namespace winrt::FastCopy::implementation
 
         void OnUpdateCopySpeed(ProcessIoCounter::IOCounterDiff diff);
 
-        winrt::Windows::Foundation::Collections::IObservableVector<winrt::FastCopy::FileCompareViewModel> DuplicateFiles() { return m_duplicateFiles; }
+        winrt::Windows::Foundation::Collections::IObservableVector<winrt::FastCopy::FileCompareViewModel> DuplicateFiles() { return *m_duplicateFiles; }
         winrt::Windows::Foundation::IReference<bool> UseSource();
         void UseSource(winrt::Windows::Foundation::IReference<bool> value);
         winrt::Windows::Foundation::IReference<bool> UseDestination();
@@ -55,7 +70,7 @@ namespace winrt::FastCopy::implementation
         winrt::hstring ErrorText();
 
         TaskFile m_recordFile;
-        winrt::hstring const m_destination;
+        std::filesystem::path const m_destination;
     private:
         struct RobocopyWorkItem
         {
@@ -83,9 +98,6 @@ namespace winrt::FastCopy::implementation
         TaskFile::TaskCount m_taskCount{};
         std::mutex m_sourceMutex;
         winrt::hstring m_source{ L"---" };
-
-        std::optional<std::vector<winrt::FastCopy::FileCompareViewModel>> m_duplicateFileTask;
-        std::optional<std::vector<winrt::FastCopy::FileCompareViewModel>::iterator> m_duplicateFileTaskIter;
 
         wil::task<TaskFile::TaskCount> m_countItemTask;
         std::atomic_int m_finishedFiles{};
@@ -115,6 +127,6 @@ namespace winrt::FastCopy::implementation
         void abortWithError(std::string_view message);
 
         void raiseProgressChange();
-        winrt::Windows::Foundation::Collections::IObservableVector<winrt::FastCopy::FileCompareViewModel> m_duplicateFiles = winrt::single_threaded_observable_vector<winrt::FastCopy::FileCompareViewModel>();
+        winrt::com_ptr<DuplicateFileList> m_duplicateFiles = winrt::make_self<DuplicateFileList>();
     };
 }

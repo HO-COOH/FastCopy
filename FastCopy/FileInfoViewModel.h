@@ -17,7 +17,10 @@ namespace winrt::FastCopy::implementation
 
         winrt::hstring Description();
 
-        bool Selected() { return m_selected; }
+        constexpr bool Selected() const noexcept 
+        { 
+            return m_selected; 
+        }
         void Selected(bool value);
 
         winrt::Microsoft::UI::Xaml::Media::ImageSource Bitmap();

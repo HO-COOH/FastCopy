@@ -24,12 +24,17 @@ Command::Command(PWSTR cmd)
     }
 }
 
-winrt::hstring Command::GetDestination()
+std::filesystem::path Command::GetDestination() const
 {
-    auto destination = m_args[0].substr(protocol.size(), m_args[0].find(L"|") - protocol.size());
-    bool const isQuoted = destination.starts_with(L"\"");
-    assert(isQuoted && destination.ends_with(L"\""));
-    return winrt::hstring{ isQuoted ? destination.substr(1, destination.size() - 2) : std::move(destination) };
+    std::wstring_view destination{ m_args[0] };
+    destination = destination.substr(protocol.size(), destination.find(L'|') - protocol.size());
+    bool const isQuoted = destination.starts_with(L'"');
+    assert(isQuoted && destination.ends_with(L'"'));
+    if (isQuoted)
+        destination = destination.substr(1, destination.size() - 2);
+    std::filesystem::path path{ destination };
+    path.make_preferred();
+    return path;
 }
 
 std::wstring Command::RecordFile()

@@ -98,7 +98,6 @@
     <ClCompile Include="Console.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
-    <ClCompile Include="main.cpp" />
     <ClCompile Include="NewFile.cpp">
       <Filter>Utils\Robocopy\Output</Filter>
     </ClCompile>
@@ -172,6 +171,9 @@
     </ClCompile>
     <ClCompile Include="ProcessIOUpdater.cpp">
       <Filter>Utils\ProcessIO</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>App</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -348,6 +350,9 @@
       <Filter>ViewModel\Robocopy</Filter>
     </ClInclude>
     <ClInclude Include="KeyFormatter.hpp">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="ObservableVectorBase.hpp">
       <Filter>Utils</Filter>
     </ClInclude>
   </ItemGroup>

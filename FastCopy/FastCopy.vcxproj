@@ -304,6 +304,7 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClInclude Include="NewFile.h" />
     <ClInclude Include="Notification.h" />
     <ClInclude Include="Ntdll.h" />
+    <ClInclude Include="ObservableVectorBase.hpp" />
     <ClInclude Include="OutputRegexParseBase.hpp" />
     <ClInclude Include="PathUtils.h" />
     <ClInclude Include="pch.h" />

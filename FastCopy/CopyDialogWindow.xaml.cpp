@@ -88,7 +88,7 @@ namespace winrt::FastCopy::implementation
         winrt::Windows::Foundation::IInspectable const&,
         winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
     {
-        winrt::Windows::System::Launcher::LaunchUriAsync(pathToUri(m_viewModel.m_destination));
+        winrt::Windows::System::Launcher::LaunchUriAsync(pathToUri(m_viewModel.m_destination.native()));
     }
 
     void CopyDialogWindow::ShowGraphButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)

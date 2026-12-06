@@ -4,6 +4,7 @@
 #include "RobocopyViewModel.g.cpp"
 #endif
 #include <filesystem>
+#include <ranges>
 #include <unordered_map>
 #include "ReadableUnitConverter.h"
 #include "Global.h"
@@ -49,9 +50,9 @@ static constexpr std::basic_string_view<Char> extractFilename(std::basic_string_
 
 namespace winrt::FastCopy::implementation
 {
-	RobocopyViewModel::RobocopyViewModel(winrt::hstring const& recordFile, winrt::hstring const& destination) : 
-		m_recordFile{recordFile},
-		m_destination{destination},
+	RobocopyViewModel::RobocopyViewModel(winrt::hstring const& recordFile, std::filesystem::path destination) : 
+		m_recordFile{ recordFile },
+		m_destination{ std::move(destination) },
 		m_countItemTask{ countItemsAsync() }
 	{
 	}
@@ -90,11 +91,8 @@ namespace winrt::FastCopy::implementation
 
 	winrt::hstring RobocopyViewModel::Destination()
 	{
-		std::filesystem::path path{ std::wstring_view{m_destination }};
-		if (auto pathName = path.filename().wstring(); !pathName.empty())
-			return pathName.data();
-		else
-			return path.parent_path().wstring().data();
+		auto const leaf = m_destination.filename();
+		return winrt::hstring{ (leaf.empty() ? m_destination.parent_path() : leaf).native() };
 	}
 
 	double RobocopyViewModel::Percent()
@@ -151,17 +149,13 @@ namespace winrt::FastCopy::implementation
 			std::filesystem::path finalSourcePath = sourcePath;
 			finalSourcePath.make_preferred();
 
-			std::filesystem::path finalDestinationPath = std::filesystem::path{ m_destination.data() } / finalSourcePath.filename();
-			finalDestinationPath.make_preferred();
+			std::filesystem::path finalDestinationPath = m_destination / finalSourcePath.filename();
 
 			static std::wstring const suffix{ Settings{}.Get<winrt::hstring>(Settings::RenameSuffix, L" - Copy") };
 			Utils::AddDestinationSuffixIfNeededForDirectory(finalSourcePath, finalDestinationPath, suffix);
 
-			item.sourceRootDir = finalSourcePath;
-			item.destRootDir = finalDestinationPath;
-
-			item.args.Source(finalSourcePath.wstring())
-				.Destination(finalDestinationPath.wstring())
+			item.args.Source(finalSourcePath.native())
+				.Destination(finalDestinationPath.native())
 				.V()
 				.NJS()
 				.NJH()
@@ -177,6 +171,9 @@ namespace winrt::FastCopy::implementation
 
 			if (isMove)
 				item.args.MOVE();
+
+			item.sourceRootDir = std::move(finalSourcePath);
+			item.destRootDir = std::move(finalDestinationPath);
 		}
 
 		return item;
@@ -214,14 +211,12 @@ namespace winrt::FastCopy::implementation
 		else
 		{
 			auto const isMove = (operation == CopyOperation::Move);
-			std::filesystem::path finalDestinationPath{ m_destination.data() };
-			finalDestinationPath.make_preferred();
 
 			item.sourceRootDir = parentDir;
-			item.destRootDir = finalDestinationPath;
+			item.destRootDir = m_destination;
 
-			item.args.Source(parentDir.wstring())
-				.Destination(finalDestinationPath.wstring())
+			item.args.Source(parentDir.native())
+				.Destination(m_destination.native())
 				.V()
 				.NJS()
 				.NJH()
@@ -264,21 +259,18 @@ namespace winrt::FastCopy::implementation
 		};
 
 		auto const operation = m_recordFile.GetOperation();
-		std::filesystem::path destinationBase{ m_destination.data() };
-		if (!m_destination.empty())
-			destinationBase.make_preferred();
 
 		bool destOriginallyEmpty = false;
 		if (operation == CopyOperation::Copy || operation == CopyOperation::Move)
 		{
 			std::error_code ec;
-			destOriginallyEmpty = std::filesystem::is_empty(destinationBase, ec) && !ec;
+			destOriginallyEmpty = std::filesystem::is_empty(m_destination, ec) && !ec;
 		}
 
 		std::vector<RobocopyWorkItem> workItems;
 		std::vector<FileBatch> fileBatches;
 		std::unordered_map<std::wstring, size_t> parentDirToBatchIndex;
-		std::vector<std::pair<std::wstring, std::wstring>> pendingDuplicates;
+		std::vector<winrt::com_ptr<FileCompareViewModel>> pendingDuplicates;
 
 		auto const itemCount = m_recordFile.GetItemCount();
 		for (size_t i = 0; i < itemCount; ++i)
@@ -290,10 +282,10 @@ namespace winrt::FastCopy::implementation
 			auto const isDirectory = m_recordFile.IsDirectory(i);
 			auto const itemFileCount = m_recordFile.GetNumFiles(i);
 
-			if (operation == CopyOperation::Move && ShellCopy::IsInSameDiskPartition(itemPathStr, m_destination))
+			if (operation == CopyOperation::Move && ShellCopy::IsInSameDiskPartition(itemPathStr, m_destination.native()))
 			{
 				updateCurrentSource(itemPathStr);
-				ShellCopy::Move(itemPathStr, m_destination);
+				ShellCopy::Move(itemPathStr, m_destination.native());
 				destOriginallyEmpty = false;
 				m_finishedFiles.fetch_add(itemFileCount, std::memory_order_relaxed);
 				m_copiedBytes.fetch_add(m_recordFile.GetItemSize(i), std::memory_order_relaxed);
@@ -313,12 +305,10 @@ namespace winrt::FastCopy::implementation
 			if (operation == CopyOperation::Copy || operation == CopyOperation::Move)
 			{
 				std::error_code existsEc;
-				if (!destOriginallyEmpty && std::filesystem::exists(destinationBase / fileName, existsEc) && !existsEc)
+				if (auto const destFilePath = m_destination / fileName;
+					!destOriginallyEmpty && std::filesystem::exists(destFilePath, existsEc) && !existsEc)
 				{
-					pendingDuplicates.emplace_back(
-						itemPathStr,
-						(destinationBase / fileName).wstring()
-					);
+					pendingDuplicates.push_back(winrt::make_self<FileCompareViewModel>(itemPathStr, destFilePath.native(), *this));
 					m_hasDuplicates.store(true, std::memory_order_seq_cst);
 					continue;
 				}
@@ -350,10 +340,19 @@ namespace winrt::FastCopy::implementation
 		if (!pendingDuplicates.empty() && m_processPool.GetState() == ProcessState::Running)
 		{
 			Global::UIThread.TryEnqueue([this, duplicates = std::move(pendingDuplicates)]() mutable {
-				for (auto& [src, dst] : duplicates)
+				auto& data = m_duplicateFiles->m_data;
+				if (data.empty())
 				{
-					m_duplicateFiles.Append(winrt::make<FileCompareViewModel>(src, dst, *this));
+					data = std::move(duplicates);
 				}
+				else
+				{
+					data.append_range(duplicates | std::views::as_rvalue);
+				}
+				m_duplicateFiles->raise_vector_changed(
+					winrt::Windows::Foundation::Collections::CollectionChange::Reset,
+					0
+				);
 			});
 		}
 
@@ -508,7 +507,7 @@ namespace winrt::FastCopy::implementation
 						}
 
 						Global::UIThread.TryEnqueue([this, srcStr = srcConflictPath.wstring(), dstStr = dstConflictPath.wstring()]() mutable {
-							m_duplicateFiles.Append(winrt::make<FileCompareViewModel>(srcStr, dstStr, *this));
+							m_duplicateFiles->Append(winrt::make_self<FileCompareViewModel>(srcStr, dstStr, *this));
 						});
 						m_hasDuplicates.store(true, std::memory_order_seq_cst);
 					},
@@ -607,7 +606,7 @@ namespace winrt::FastCopy::implementation
 		m_processPool.Fail();
 
 		Global::UIThread.TryEnqueue([this] {
-			m_duplicateFiles.Clear();
+			m_duplicateFiles->Clear();
 		});
 
 		onAllFinished();
@@ -718,7 +717,7 @@ namespace winrt::FastCopy::implementation
 	{
 		if (m_useSourceCount == 0)
 			return false;
-		else if (m_useSourceCount < m_duplicateFiles.Size())
+		else if (m_useSourceCount < m_duplicateFiles->Size())
 			return nullptr;
 		else
 			return true;
@@ -726,14 +725,14 @@ namespace winrt::FastCopy::implementation
 	void RobocopyViewModel::UseSource(winrt::Windows::Foundation::IReference<bool> value)
 	{
 		if (!value) return;
-		for (auto const selected = value.GetBoolean(); auto fileCompare : m_duplicateFiles)
-			fileCompare.File1().Selected(selected);
+		for (auto const selected = value.GetBoolean(); auto const& fileCompare : m_duplicateFiles->m_data)
+			fileCompare->File1().Selected(selected);
 	}
 	winrt::Windows::Foundation::IReference<bool> RobocopyViewModel::UseDestination()
 	{
 		if (m_useDestinationCount == 0)
 			return false;
-		else if (m_useDestinationCount < m_duplicateFiles.Size())
+		else if (m_useDestinationCount < m_duplicateFiles->Size())
 			return nullptr;
 		else
 			return true;
@@ -741,25 +740,22 @@ namespace winrt::FastCopy::implementation
 	void RobocopyViewModel::UseDestination(winrt::Windows::Foundation::IReference<bool> value)
 	{
 		if (!value) return;
-		for (auto const selected = value.GetBoolean(); auto fileCompare : m_duplicateFiles)
-			fileCompare.File2().Selected(selected);
+		for (auto const selected = value.GetBoolean(); auto const& fileCompare : m_duplicateFiles->m_data)
+			fileCompare->File2().Selected(selected);
 	}
 
 	void RobocopyViewModel::ConfirmDuplicates()
 	{
-		if (!m_duplicateFileTask.has_value())
-		{
-			m_duplicateFileTask.emplace();
-			std::copy(m_duplicateFiles.begin(), m_duplicateFiles.end(), std::back_inserter(*m_duplicateFileTask));
-			m_duplicateFiles.Clear();
-			m_duplicateFileTaskIter = m_duplicateFileTask->begin();
-		}
+		//Take the items out of the list, then Clear() raises Reset so the UI drops them. The items stay alive in `duplicates`
+		auto duplicates = std::move(m_duplicateFiles->m_data);
+		m_duplicateFiles->Clear();
 
-		while(*m_duplicateFileTaskIter != m_duplicateFileTask->end() && m_processPool.GetState() == ProcessState::Running)
+		size_t handled = 0;
+		while (handled < duplicates.size() && m_processPool.GetState() == ProcessState::Running)
 		{
-			auto duplicate = **m_duplicateFileTaskIter;
-			auto file1 = winrt::get_self<FileInfoViewModel>(duplicate.File1());
-			auto file2 = winrt::get_self<FileInfoViewModel>(duplicate.File2());
+			auto const& duplicate = duplicates[handled];
+			auto file1 = winrt::get_self<FileInfoViewModel>(duplicate->File1());
+			auto file2 = winrt::get_self<FileInfoViewModel>(duplicate->File2());
 			auto const file1Selected = file1->Selected();
 			auto const file2Selected = file2->Selected();
 
@@ -803,10 +799,10 @@ namespace winrt::FastCopy::implementation
 			m_finishedFiles.fetch_add(1, std::memory_order_relaxed);
 			if (!ec)
 				m_copiedBytes.fetch_add(sourceSize, std::memory_order_relaxed);
-			++*m_duplicateFileTaskIter;
+			++handled;
 			raiseProgressChange();
 		}
-		if (*m_duplicateFileTaskIter == m_duplicateFileTask->end())
+		if (handled == duplicates.size())
 		{
 			m_duplicatesFinished.store(true, std::memory_order_seq_cst);
 			if (m_robocopyStageFinished.load(std::memory_order_seq_cst))
@@ -861,9 +857,10 @@ namespace winrt::FastCopy::implementation
 
 			m_ioUpdater.Stop();
 			auto formatString = GetStringResource(L"CopyFailedNotificationFormatString");
+			auto const& destinationStr = m_destination.native();
 			Notification::SendFailed(
-				std::vformat(std::wstring_view{ formatString }, std::make_wformat_args(m_destination)).data(),
-				m_destination
+				std::vformat(std::wstring_view{ formatString }, std::make_wformat_args(destinationStr)),
+				destinationStr
 			);
 			return; //keep the window open (do not auto-exit) so the user can see the red progress bar and the errors
 		}
@@ -872,9 +869,10 @@ namespace winrt::FastCopy::implementation
 		auto operationString = OperationString();
 		auto operationStringData = operationString.data();
 		auto const finishedFilesCount = m_finishedFiles.load(std::memory_order_relaxed);
+		auto const& destinationStr = m_destination.native();
 		Notification::SendSuccess(
-			std::vformat(std::wstring_view{formatString}, std::make_wformat_args(operationStringData, finishedFilesCount, m_destination)).data(),
-			m_destination
+			std::vformat(std::wstring_view{ formatString }, std::make_wformat_args(operationStringData, finishedFilesCount, destinationStr)),
+			destinationStr
 		);
 		m_ioUpdater.Stop();
 

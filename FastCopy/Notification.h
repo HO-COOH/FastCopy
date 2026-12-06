@@ -1,5 +1,6 @@
 #pragma once
-#include <winrt/base.h>
+#include <string>
+#include <string_view>
 namespace Notification
 {
 	/**
@@ -9,7 +10,7 @@ namespace Notification
 			| Open  |  			| Dismiss|    
 			---------  			---------
 	*/
-	void SendSuccess(winrt::hstring prompt, winrt::hstring destination);
+	void SendSuccess(std::wstring_view prompt, std::wstring const& destination);
 
 	/**
 		<copied/moved/deleted> <num> / <total>  items!
@@ -17,7 +18,7 @@ namespace Notification
 			| Open  |   | Retry |  | Dismiss |
 			---------   ---------  ---------
 	*/
-	void SendFailed(winrt::hstring prompt, winrt::hstring destination);
+	void SendFailed(std::wstring_view prompt, std::wstring const& destination);
 };
 
 

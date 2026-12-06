@@ -109,10 +109,9 @@ namespace winrt::FastCopy::implementation
 
     void App::normalLaunch()
     {
-        auto const destination = m_command.GetDestination();
-        //destination could be empty if delete is invoked
         winrt::hstring recordFile{ m_command.RecordFile() };
-        m_robocopyViewModel = winrt::make_self<RobocopyViewModel>(recordFile, destination);
+        //destination could be empty if delete is invoked
+        m_robocopyViewModel = winrt::make_self<RobocopyViewModel>(recordFile, m_command.GetDestination());
 #ifndef _DEBUG
         if (recordFile.empty())
             return;

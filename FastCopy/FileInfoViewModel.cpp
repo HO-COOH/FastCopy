@@ -38,25 +38,24 @@ namespace winrt::FastCopy::implementation
 		return m_shellItem.GetString(PKEY_ItemType).get();
 	}
 
-    void FileInfoViewModel::Selected(bool value)
-    {
-		if(m_selected != value)
-		{ 
-			m_selected = value;
-			raisePropertyChange(L"Selected");
-			value?
-				(
-					m_isSource? 
-						m_robocopyViewModel.AddSource() :
-						m_robocopyViewModel.AddDestination()
-				) :
-				(
-					m_isSource?
-						m_robocopyViewModel.RemoveSource() :
-						m_robocopyViewModel.RemoveDestination()
-				);
-		}
-    }
+	void FileInfoViewModel::Selected(bool value)
+	{
+		if (std::exchange(m_selected, value) == value)
+			return;
+
+		raisePropertyChange(L"Selected");
+		value ?
+			(
+				m_isSource ?
+					m_robocopyViewModel.AddSource() :
+					m_robocopyViewModel.AddDestination()
+			) :
+			(
+				m_isSource ?
+				m_robocopyViewModel.RemoveSource() :
+				m_robocopyViewModel.RemoveDestination()
+			);
+	}
 
 	winrt::Microsoft::UI::Xaml::Media::ImageSource FileInfoViewModel::Bitmap()
 	{

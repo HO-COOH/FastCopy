@@ -42,28 +42,6 @@ static std::filesystem::path MakeUniqueJobFilePath()
 	return GetJobFolder() / std::format(L"job_{}_{}_{}.rcj", pid, ticks, id);
 }
 
-bool RobocopyJobFile::CanUseInJobFile(std::wstring_view fileName) noexcept
-{
-	if (fileName.empty())
-		return false;
-
-	// robocopy's .rcj line parser:
-	// 1. Strips "::" and everything after it as a comment
-	// 2. Trims leading spaces/tabs and trailing whitespace (<= 0x20), so filenames with leading/trailing spaces get altered
-	// 3. Rejects tokens starting with '-' as switches
-	if (auto const initial = fileName.front(); initial == L'-' || initial == L' ' || initial == L'\t')
-		return false;
-	if (fileName.back() <= L' ')
-		return false;
-	if (fileName.find(L"::") != std::wstring_view::npos)
-		return false;
-	// Wildcards in a literal filename would match unintended files
-	if (fileName.find_first_of(L"*?") != std::wstring_view::npos)
-		return false;
-
-	return true;
-}
-
 static void appendUtf8(std::string& dest, std::wstring_view wide)
 {
 	if (wide.empty())

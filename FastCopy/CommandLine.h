@@ -1,6 +1,7 @@
 #pragma once
+#include <filesystem>
+#include <string>
 #include <string_view>
-#include <winrt/base.h>
 #include <boost/container/small_vector.hpp>
 class Command
 {
@@ -9,6 +10,6 @@ class Command
 public:
 	Command(PWSTR cmd);
 
-	winrt::hstring GetDestination();
+	std::filesystem::path GetDestination() const;
 	std::wstring RecordFile();
 };
