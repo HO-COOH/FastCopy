@@ -18,11 +18,6 @@ namespace MonitorInfo
 	MONITORINFO GetFromWindow(HWND hwnd);
 };
 
-/**
- * Get AppWindow from a xaml window
- */
-winrt::Microsoft::UI::Windowing::AppWindow GetAppWindow(winrt::Microsoft::UI::Xaml::Window window);
-
 
 /**
  * Move and resize window, with dpi scaled to primary monitor

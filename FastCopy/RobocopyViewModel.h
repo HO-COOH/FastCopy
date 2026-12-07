@@ -72,17 +72,6 @@ namespace winrt::FastCopy::implementation
         TaskFile m_recordFile;
         std::filesystem::path const m_destination;
     private:
-        struct RobocopyWorkItem
-        {
-            RobocopyArgsBuilder args;
-            std::vector<std::wstring> jobFiles;
-            std::filesystem::path sourceRootDir;
-            std::filesystem::path destRootDir;
-            std::filesystem::path displaySource;
-            int32_t itemFileCount{};
-            bool deleteDestRoot{};
-        };
-
         double m_bytesPerSec{};
 
         std::atomic_bool m_hasDuplicates{ false };
@@ -111,7 +100,7 @@ namespace winrt::FastCopy::implementation
         std::vector<RobocopyWorkItem> buildWorkItems();
         RobocopyWorkItem makeDirectoryWorkItem(std::filesystem::path const& sourcePath, int32_t itemFileCount);
         RobocopyWorkItem makeFileBatchWorkItem(std::filesystem::path const& parentDir, std::vector<std::wstring>&& fileNames, bool useJobFile);
-        void launchWorkItem(size_t currentIndex, RobocopyWorkItem&& item);
+        void launchWorkItem(RobocopyWorkItem&& item);
         void completeRobocopyStage();
         void updateCurrentSource(std::wstring_view path);
         void updateCurrentSource(std::string_view utf8Path);

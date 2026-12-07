@@ -4,6 +4,8 @@
 void RobocopyProcessPool::Preallocate(size_t count)
 {
 	m_statuses = std::vector<RobocopyProcessStatus>(count); //using assignment because RobocopyProcessStatus is non-movable
+	m_nextIndex = 0;
+	m_launchedCount = 0;
 	m_remainingProcesses.store(count, std::memory_order_release);
 	m_statusCount.store(count, std::memory_order_release);
 }
@@ -31,7 +33,11 @@ bool RobocopyProcessPool::AcquireSlot() noexcept
 		m_status.wait(ProcessState::Pause, std::memory_order_acquire);
 		auto const st = m_status.load(std::memory_order_acquire);
 		if (st == ProcessState::Cancel || st == ProcessState::Failed)
+		{
+			auto const unlaunched = m_statuses.size() - m_nextIndex;
+			m_remainingProcesses.fetch_sub(unlaunched, std::memory_order_acq_rel);
 			return false;
+		}
 
 		auto const active = m_activeProcesses.load(std::memory_order_acquire);
 		if (active < k_MaxConcurrentProcesses)
@@ -44,11 +50,6 @@ bool RobocopyProcessPool::AcquireSlot() noexcept
 
 		m_activeProcesses.wait(active, std::memory_order_acquire);
 	}
-}
-
-void RobocopyProcessPool::CancelUnlaunched(size_t count) noexcept
-{
-	m_remainingProcesses.fetch_sub(count, std::memory_order_acq_rel);
 }
 
 bool RobocopyProcessPool::OnProcessFinished() noexcept

@@ -11,11 +11,9 @@
 #include "RobocopyArgs.h"
 #include "RobocopyProcess.h"
 #include "RobocopyProcessStatus.h"
-#include "Taskbar.h"
 #include "Notification.h"
 #include "Fallback.h"
 #include "ShellCopy.h"
-#include <winrt/Microsoft.Windows.ApplicationModel.Resources.h>
 #include "ResourceHelper.h"
 #include "FileCompareViewModel.h"
 #include "FileInfoViewModel.h"
@@ -113,7 +111,7 @@ namespace winrt::FastCopy::implementation
 		return std::clamp(percent, 0.0, 1.0);
 	}
 
-	RobocopyViewModel::RobocopyWorkItem RobocopyViewModel::makeDirectoryWorkItem(std::filesystem::path const& sourcePath, int32_t itemFileCount)
+	RobocopyWorkItem RobocopyViewModel::makeDirectoryWorkItem(std::filesystem::path const& sourcePath, int32_t itemFileCount)
 	{
 		RobocopyWorkItem item;
 		item.displaySource = sourcePath;
@@ -179,7 +177,7 @@ namespace winrt::FastCopy::implementation
 		return item;
 	}
 
-	RobocopyViewModel::RobocopyWorkItem RobocopyViewModel::makeFileBatchWorkItem(
+	RobocopyWorkItem RobocopyViewModel::makeFileBatchWorkItem(
 		std::filesystem::path const& parentDir,
 		std::vector<std::wstring>&& fileNames,
 		bool useJobFile)
@@ -250,7 +248,7 @@ namespace winrt::FastCopy::implementation
 		return item;
 	}
 
-	std::vector<RobocopyViewModel::RobocopyWorkItem> RobocopyViewModel::buildWorkItems()
+	std::vector<RobocopyWorkItem> RobocopyViewModel::buildWorkItems()
 	{
 		struct FileBatch
 		{
@@ -368,63 +366,32 @@ namespace winrt::FastCopy::implementation
 		return workItems;
 	}
 
-	void RobocopyViewModel::launchWorkItem(size_t currentIndex, RobocopyWorkItem&& item)
+	void RobocopyViewModel::launchWorkItem(RobocopyWorkItem&& item)
 	{
 		updateCurrentSource(item.displaySource.native());
 		raiseProgressChange();
 
-		auto& status = m_processPool[currentIndex];
-		status.m_sourceRootDir = std::move(item.sourceRootDir);
-		status.m_destRootDir = std::move(item.destRootDir);
-		status.m_itemFileCount = item.itemFileCount;
-		status.m_deleteDestRoot = item.deleteDestRoot;
-
-		auto failLaunch = [this, currentIndex](std::string_view message)
-		{
-			auto& status = m_processPool[currentIndex];
-			status.m_hasError = true;
-			status.m_jobFile.reset();
-			abortWithError(message);
-			(void)m_processPool.OnProcessFinished();
-		};
-
-		auto args = std::move(item.args);
-		if (!item.jobFiles.empty())
-		{
-			try
-			{
-				auto& jobFile = status.m_jobFile.emplace(item.jobFiles);
-				args.JOB(jobFile.PathView());
-			}
-			catch (winrt::hresult_error const& e)
-			{
-				failLaunch(std::format("Failed to create robocopy job file (0x{:08X}): {}", static_cast<uint32_t>(e.code()), winrt::to_string(e.message())));
-				return;
-			}
-		}
-
 		try
 		{
 			m_processPool.Launch(
-				currentIndex,
-				args,
+				std::move(item),
 				overloaded
 				{
 					/*onInjectionFailed*/
-					[this, currentIndex](RobocopyProcess::InjectionFailed&& failure)
+					[this](RobocopyProcessStatus& status, RobocopyProcess::InjectionFailed&& failure)
 					{
-						m_processPool[currentIndex].m_hasError = true;
+						status.m_hasError = true;
 						abortWithError(failure.message);
 					},
 					/*onError*/
-					[this, currentIndex](Error&& error)
+					[this](RobocopyProcessStatus& status, Error&& error)
 					{
 						if (m_processPool.GetState() == ProcessState::Failed)
 							return;
 
 						//A robocopy ERROR (e.g. access denied). Mark this process failed, collect the message
 						//and turn the progress bar red. All errors are reported when the operation finishes.
-						m_processPool[currentIndex].m_hasError = true;
+						status.m_hasError = true;
 						appendError(error.error);
 						Global::UIThread.TryEnqueue([this] {
 							if (m_state != TaskbarState::Failed)
@@ -435,9 +402,8 @@ namespace winrt::FastCopy::implementation
 						});
 					},
 					/*onProgress*/
-					[this, currentIndex](float progress)
+					[this](RobocopyProcessStatus& status, float progress)
 					{
-						auto& status = m_processPool[currentIndex];
 						status.m_copiedBytes.store(
 							static_cast<uint64_t>(status.m_currentFile.bytes * progress / 100.f),
 							std::memory_order_relaxed
@@ -445,9 +411,8 @@ namespace winrt::FastCopy::implementation
 						raiseProgressChange();
 					},
 					/*onNewFile*/
-					[this, currentIndex](NewFile&& newFile)
+					[this](RobocopyProcessStatus& status, NewFile&& newFile)
 					{
-						auto& status = m_processPool[currentIndex];
 						if (status.m_currentFile == newFile)
 							return;
 
@@ -470,14 +435,13 @@ namespace winrt::FastCopy::implementation
 						raiseProgressChange();
 					},
 					/*onNewFolder*/
-					[this, currentIndex](NewDir&& newDir)
+					[](RobocopyProcessStatus& status, NewDir&& newDir)
 					{
-						m_processPool[currentIndex].m_currentDir = std::move(newDir);
+						status.m_currentDir = std::move(newDir);
 					},
 					/*on same*/
-					[this, currentIndex](Same&& sameFile)
+					[this](RobocopyProcessStatus& status, Same&& sameFile)
 					{
-						auto& status = m_processPool[currentIndex];
 						++status.m_finishedFiles;
 						m_finishedFiles.fetch_add(1, std::memory_order_relaxed);
 						m_copiedBytes.fetch_add(sameFile.bytes, std::memory_order_relaxed);
@@ -485,10 +449,9 @@ namespace winrt::FastCopy::implementation
 						raiseProgressChange();
 					},
 					/*on different*/
-					[this, currentIndex](Conflict&& conflict)
+					[this](RobocopyProcessStatus const& status, Conflict&& conflict)
 					{
 						//Robocopy skipped it, its bytes are counted by ConfirmDuplicates() once it is actually copied
-						auto const& status = m_processPool[currentIndex];
 						auto conflictPath = Utf8ToPath(conflict.name);
 						std::filesystem::path srcConflictPath;
 						std::filesystem::path dstConflictPath;
@@ -512,9 +475,8 @@ namespace winrt::FastCopy::implementation
 						m_hasDuplicates.store(true, std::memory_order_seq_cst);
 					},
 					/*onExistingDir*/
-					[this, currentIndex](ExistingDir&& existingDir)
+					[](RobocopyProcessStatus& status, ExistingDir&& existingDir)
 					{
-						auto& status = m_processPool[currentIndex];
 						status.m_currentDir.count = existingDir.count;
 
 						std::filesystem::path currentSubfolderPath = Utf8ToPath(existingDir.path);
@@ -527,9 +489,8 @@ namespace winrt::FastCopy::implementation
 						status.m_currentDir.fullPath = winrt::to_string(destinationSubfolderPath.wstring());
 					},
 					/*onProcessExit*/
-					[this, currentIndex](RobocopyProcess::Exit)
+					[this](RobocopyProcessStatus& status, RobocopyProcess::Exit)
 					{
-						auto& status = m_processPool[currentIndex];
 						status.m_jobFile.reset();
 
 						if (status.m_currentFile)
@@ -562,17 +523,17 @@ namespace winrt::FastCopy::implementation
 							completeRobocopyStage();
 						}
 					},
-					[this, currentIndex](ExtraDir&&)
+					[this](RobocopyProcessStatus& status, ExtraDir&&)
 					{
 						//A sub-folder removed by robocopy /MIR, include it in finished files
-						++m_processPool[currentIndex].m_finishedFiles;
+						++status.m_finishedFiles;
 						m_finishedFiles.fetch_add(1, std::memory_order_relaxed);
 						raiseProgressChange();
 					},
-					[this, currentIndex](ExtraFile&& deletedFile)
+					[this](RobocopyProcessStatus& status, ExtraFile&& deletedFile)
 					{
 						updateCurrentSource(deletedFile.name);
-						++m_processPool[currentIndex].m_finishedFiles;
+						++status.m_finishedFiles;
 						m_finishedFiles.fetch_add(1, std::memory_order_relaxed);
 						m_copiedBytes.fetch_add(deletedFile.bytes, std::memory_order_relaxed);
 						raiseProgressChange();
@@ -580,13 +541,17 @@ namespace winrt::FastCopy::implementation
 				}
 			);
 		}
-		catch (RobocopyProcess::InjectionFailed& e)
+		catch (winrt::hresult_error const& e)
 		{
-			failLaunch(e.message);
+			abortWithError(std::format("Failed to create robocopy job file (0x{:08X}): {}", static_cast<uint32_t>(e.code()), winrt::to_string(e.message())));
+		}
+		catch (RobocopyProcess::InjectionFailed const& e)
+		{
+			abortWithError(e.message);
 		}
 		catch (std::exception const& e)
 		{
-			failLaunch(std::format("Failed to start robocopy.exe: {}", e.what()));
+			abortWithError(std::format("Failed to start robocopy.exe: {}", e.what()));
 		}
 	}
 
@@ -659,15 +624,12 @@ namespace winrt::FastCopy::implementation
 
 		m_processPool.Preallocate(workItems.size());
 
-		for (size_t i = 0; i < workItems.size(); ++i)
+		for (auto& item : workItems)
 		{
 			if (!m_processPool.AcquireSlot())
-			{
-				m_processPool.CancelUnlaunched(workItems.size() - i);
 				co_return;
-			}
 
-			launchWorkItem(i, std::move(workItems[i]));
+			launchWorkItem(std::move(item));
 		}
 	}
 

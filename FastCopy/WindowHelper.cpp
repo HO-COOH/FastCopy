@@ -10,17 +10,12 @@ LONG ScaleForDpi(UINT value, UINT dpi)
     return static_cast<LONG>(value * (dpi / 96.0));
 }
 
-winrt::Microsoft::UI::Windowing::AppWindow GetAppWindow(winrt::Microsoft::UI::Xaml::Window window)
-{
-    return window.AppWindow();
-}
-
 void MoveAndResizeWindow(winrt::Microsoft::UI::Xaml::Window window, winrt::Windows::Graphics::RectInt32 windowRect)
 {
     auto const dpi = GetDpiForWindow(GetHwnd(window));
     windowRect.Width = ScaleForDpi(windowRect.Width, dpi);
     windowRect.Height = ScaleForDpi(windowRect.Height, dpi);
-    GetAppWindow(window).MoveAndResize(windowRect);
+    window.AppWindow().MoveAndResize(windowRect);
 }
 
 void CenterWindow(winrt::Microsoft::UI::Xaml::Window window, winrt::Windows::Graphics::SizeInt32 size)

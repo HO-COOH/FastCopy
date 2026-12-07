@@ -6,6 +6,7 @@
 #include <boost/process/async_pipe.hpp>
 #include <boost/process/child.hpp>
 #endif
+#include <boost/asio/as_tuple.hpp>
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/buffer.hpp>
 #include <boost/asio/co_spawn.hpp>
@@ -160,7 +161,30 @@ private:
 			auto buf = boost::asio::dynamic_buffer(outBuf);
 			while (true)
 			{
-				auto const n = co_await boost::asio::async_read_until(pipeOut, buf, MatchLineBreak{}, boost::asio::use_awaitable);
+				auto const [ec, n] = co_await boost::asio::async_read_until(
+					pipeOut,
+					buf,
+					MatchLineBreak{},
+					boost::asio::as_tuple(boost::asio::use_awaitable)
+				);
+				if (ec)
+				{
+					childClosedPipe = (ec == boost::asio::error::eof || ec == boost::asio::error::broken_pipe);
+					if (!childClosedPipe)
+					{
+						// The read failed for a reason other than robocopy closing its stdout - typically the
+						// overlapped read was aborted when the machine slept and woke (ERROR_OPERATION_ABORTED),
+						// or the volume dropped out. We can no longer drain robocopy's output, so it would block
+						// forever writing to a now-full pipe. Kill it so it does not hang, and report a synthetic
+						// error so this item counts as failed - otherwise m_finishedFiles never reaches ItemCount()
+						// and the whole operation stalls with the UI still responsive.
+						Terminate();
+						flushPendingError(pendingError, callbacks);
+						callbacks(Error{ "ERROR: copy interrupted (the system may have slept). Re-run to copy any remaining files." });
+					}
+					break;
+				}
+
 				std::string_view const rawLine{ outBuf.data(), n };
 				std::println("{}", rawLine);
 
@@ -192,23 +216,6 @@ private:
 				buf.consume(n);
 			}
 		}
-		catch (boost::system::system_error const& e)
-		{
-			auto const code = e.code();
-			childClosedPipe = (code == boost::asio::error::eof || code == boost::asio::error::broken_pipe);
-			if (!childClosedPipe)
-			{
-				// The read failed for a reason other than robocopy closing its stdout - typically the
-				// overlapped read was aborted when the machine slept and woke (ERROR_OPERATION_ABORTED),
-				// or the volume dropped out. We can no longer drain robocopy's output, so it would block
-				// forever writing to a now-full pipe. Kill it so it does not hang, and report a synthetic
-				// error so this item counts as failed - otherwise m_finishedFiles never reaches ItemCount()
-				// and the whole operation stalls with the UI still responsive.
-				Terminate();
-				flushPendingError(pendingError, callbacks);
-				callbacks(Error{ "ERROR: copy interrupted (the system may have slept). Re-run to copy any remaining files." });
-			}
-		}
 		catch (std::exception const& e)
 		{
 			std::println(stderr, "[E]: {}", e.what());
@@ -237,26 +244,27 @@ private:
 public:
 	static JobObject& JobObjectInstance();
 
-	RobocopyProcess(RobocopyArgsBuilder const& builder, auto&& callbacks) : RobocopyProcess{ builder }
+	template<typename Callbacks>
+	RobocopyProcess(RobocopyArgsBuilder const& builder, Callbacks&& callbacks) : RobocopyProcess{ builder }
 	{
 		boost::asio::co_spawn(
 			ioContext(),
-			monitorOutput(std::move(callbacks)),
+			monitorOutput(std::forward<Callbacks>(callbacks)),
 			boost::asio::detached
 		);
 	}
 
-	HANDLE Handle() const;
+	[[nodiscard]] HANDLE Handle() const noexcept;
 
 	/**
 	 * @brief Suspends the process. Does nothing if it has already exited.
 	 */
-	void Suspend() const;
+	void Suspend() const noexcept;
 
 	/**
 	 * @brief Resumes the process. Does nothing if it has already exited.
 	 */
-	void Resume() const;
+	void Resume() const noexcept;
 
 	/**
 	 * @brief Terminates the process if still running.

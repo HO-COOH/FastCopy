@@ -11,7 +11,7 @@ namespace FastCopy
     };
 
     [default_interface]
-    runtimeclass TaskbarControl : Microsoft.UI.Xaml.Controls.Control
+    runtimeclass TaskbarControl
     {
         TaskbarControl();
         

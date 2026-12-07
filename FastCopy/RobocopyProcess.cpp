@@ -87,7 +87,7 @@ JobObject& RobocopyProcess::JobObjectInstance()
 	return s_instance;
 }
 
-HANDLE RobocopyProcess::Handle() const
+HANDLE RobocopyProcess::Handle() const noexcept
 {
 	return m_child.native_handle();
 }
@@ -101,7 +101,7 @@ void RobocopyProcess::Terminate() noexcept
 	m_child.terminate(ec);
 }
 
-void RobocopyProcess::Suspend() const
+void RobocopyProcess::Suspend() const noexcept
 {
 	// boost::process sets handle to INVALID_HANDLE_VALUE after wait()
 	// before passing to NtSuspendProcess, it must be checked, otherwise main process freeze
@@ -109,7 +109,7 @@ void RobocopyProcess::Suspend() const
 		NtDll::NtSuspendProcess(Handle());
 }
 
-void RobocopyProcess::Resume() const
+void RobocopyProcess::Resume() const noexcept
 {
 	if (m_child.valid())
 		NtDll::NtResumeProcess(Handle());

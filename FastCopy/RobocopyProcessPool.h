@@ -2,9 +2,12 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <mutex>
+#include <string>
 #include <utility>
 #include <vector>
+#include "RobocopyArgs.h"
 #include "RobocopyProcessStatus.h"
 
 enum class ProcessState
@@ -13,6 +16,17 @@ enum class ProcessState
 	Pause,
 	Cancel,
 	Failed
+};
+
+struct RobocopyWorkItem
+{
+	RobocopyArgsBuilder args;
+	std::vector<std::wstring> jobFiles;
+	std::filesystem::path sourceRootDir;
+	std::filesystem::path destRootDir;
+	std::filesystem::path displaySource;
+	int32_t itemFileCount{};
+	bool deleteDestRoot{};
 };
 
 class RobocopyProcessPool
@@ -27,14 +41,42 @@ public:
 	[[nodiscard]] bool WaitIfPaused() const noexcept;
 
 	[[nodiscard]] bool AcquireSlot() noexcept;
-	void CancelUnlaunched(size_t count) noexcept;
 	[[nodiscard]] bool OnProcessFinished() noexcept;
 
 	template<typename Callbacks>
-	void Launch(size_t index, RobocopyArgsBuilder const& args, Callbacks&& callbacks)
+	void Launch(RobocopyWorkItem&& item, Callbacks&& callbacks)
 	{
-		auto& proc = m_statuses[index].m_process.emplace(args, std::forward<Callbacks>(callbacks));
-		registerLaunchedProcess(index, proc);
+		auto const index = m_nextIndex++;
+		auto& status = m_statuses[index];
+		status.m_sourceRootDir = std::move(item.sourceRootDir);
+		status.m_destRootDir = std::move(item.destRootDir);
+		status.m_itemFileCount = item.itemFileCount;
+		status.m_deleteDestRoot = item.deleteDestRoot;
+
+		try
+		{
+			if (!item.jobFiles.empty())
+			{
+				auto& jobFile = status.m_jobFile.emplace(item.jobFiles);
+				item.args.JOB(jobFile.PathView());
+			}
+
+			auto& proc = status.m_process.emplace(
+				item.args,
+				[&status, callbacks = std::forward<Callbacks>(callbacks)]<typename Event>(Event&& event) mutable
+				{
+					callbacks(status, std::forward<Event>(event));
+				}
+			);
+			registerLaunchedProcess(index, proc);
+		}
+		catch (...)
+		{
+			status.m_hasError = true;
+			status.m_jobFile.reset();
+			(void)OnProcessFinished();
+			throw;
+		}
 	}
 
 	void Pause();
@@ -43,9 +85,6 @@ public:
 	void Fail();
 
 	[[nodiscard]] uint64_t GetInFlightCopiedBytes() const noexcept;
-
-	[[nodiscard]] constexpr RobocopyProcessStatus& operator[](size_t index) noexcept { return m_statuses[index]; }
-	[[nodiscard]] constexpr RobocopyProcessStatus const& operator[](size_t index) const noexcept { return m_statuses[index]; }
 
 private:
 	constexpr static uint32_t k_SchedulerStopFlag = 1u << 31;
@@ -58,6 +97,7 @@ private:
 
 	std::mutex m_processMutex;
 	std::vector<RobocopyProcessStatus> m_statuses;
+	size_t m_nextIndex{};
 	size_t m_launchedCount{};
 	std::atomic_size_t m_statusCount{};
 	std::atomic_uint32_t m_activeProcesses{};
