@@ -2,7 +2,7 @@
 #include "Fallback.h"
 #include <format>
 #include <ShlObj_core.h>
-#include "PathUtils.h"
+#include "LongPath.h"
 #include "RenameUtils.h"
 
 namespace Fallback
@@ -31,7 +31,12 @@ namespace Fallback
 	{
 		std::error_code ec;
 		Utils::AddDestinationSuffixIfNeededForFile(source, destination, suffix);
-		std::filesystem::copy(source, destination, std::filesystem::copy_options::recursive | std::filesystem::copy_options::update_existing, ec);
+		std::filesystem::copy(
+			LongPath::ToExtended<std::filesystem::path>(source),
+			LongPath::ToExtended<std::filesystem::path>(destination),
+			std::filesystem::copy_options::recursive | std::filesystem::copy_options::update_existing,
+			ec
+		);
 		return bool{ ec };
 	}
 
@@ -40,7 +45,8 @@ namespace Fallback
 		if (!copyFileAddSuffixImpl(source, destination, suffix) && isMove)
 		{
 			//there is error OR isMove
-			std::filesystem::remove_all(source);
+			std::error_code ec;
+			std::filesystem::remove_all(LongPath::ToExtended<std::filesystem::path>(source), ec);
 		}
 	}
 }

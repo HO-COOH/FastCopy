@@ -232,6 +232,7 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClInclude Include="..\Public\PackageConfig.h" />
     <ClInclude Include="..\Public\RobocopyInjectionHandshake.h" />
     <ClInclude Include="..\Public\KeyboardHookSettings.h" />
+    <ClInclude Include="..\Public\LongPath.h" />
     <ClInclude Include="..\Public\ModulePath.h" />
     <ClInclude Include="..\Public\PropertyDescription.h" />
     <ClInclude Include="..\Public\ShellItem2.h" />

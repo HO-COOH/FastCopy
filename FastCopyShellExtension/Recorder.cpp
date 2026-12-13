@@ -1,5 +1,4 @@
 ﻿#include "Recorder.h"
-#include <format>
 #include <ShlObj_core.h>
 #include <Windows.h>
 #include <filesystem>
@@ -19,7 +18,8 @@ Recorder::Recorder(CopyOperation op) : m_path{ GetRecordFilePath(op) }
 
 Recorder& Recorder::operator<<(ShellItem& item)
 {
-	m_file << item.GetDisplayName();
+	if (auto const path = item.GetDisplayName(); path)
+		m_file << path.get();
 	return *this;
 }
 
@@ -36,6 +36,7 @@ static wchar_t toFlag(CopyOperation op)
 		case CopyOperation::Delete:
 			return L'D';
 	}
+	return L'C';
 }
 
 std::filesystem::path Recorder::GetRecordFilePath(CopyOperation op)
@@ -52,7 +53,6 @@ bool Recorder::HasRecord()
 
 	return std::find_if(std::filesystem::directory_iterator{ dir }, std::filesystem::directory_iterator{}, [](std::filesystem::directory_entry const& fileEntry) {
 		auto str = fileEntry.path().filename().wstring();
-		OutputDebugString(std::format(L"{}\n", fileEntry.path().wstring()).data());
 		return str.starts_with(L'C') || str.starts_with(L"M2") || str.starts_with(L'P');
 	}) != std::filesystem::directory_iterator{};
 }

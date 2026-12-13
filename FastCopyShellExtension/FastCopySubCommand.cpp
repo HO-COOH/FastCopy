@@ -28,7 +28,7 @@ void FastCopySubCommand::recordFilesImpl(IShellItemArray* selection)
 void FastCopySubCommand::callMainProgramImpl(std::wstring_view destination)
 {
     // The launch result is dropped: the record is already written, and Invoke has no
-    // channel to tell the user that a protocol activation failed.
+    // channel to tell the user that launching FastCopy.exe failed.
     static_cast<void>(LaunchFastCopy(destination, Registry::Record()));
 }
 
@@ -105,23 +105,26 @@ HRESULT FastCopySubCommand::Invoke(IShellItemArray* selection, IBindCtx* ctx)
             if (ShellItemArray shellItemArray{ selection }; shellItemArray.size() != 0)
             {
                 ShellItem psi{ shellItemArray[0] };
-                callMainProgramImpl(psi.GetDisplayName());
-                return S_OK;
+                if (auto const destination = psi.GetDisplayName(); destination)
+                {
+                    callMainProgramImpl(destination.get());
+                    return S_OK;
+                }
             }
 
             //On Windows 10, selection will be nullptr, so we ask the browser hosting the menu
-            if (auto const folder = ExplorerFolder::FromSite(m_site.Get()))
+            if (auto const folder = ExplorerFolder::FromSite(*m_site.Get()); !folder.empty())
             {
-                callMainProgramImpl(folder->native());
+                callMainProgramImpl(folder.native());
                 return S_OK;
             }
 
             //Windows 10 fallback
             if (auto foregroundExplorer = ShellWindows::GetForegroundExplorer())
             {
-                if (auto const folder = ExplorerFolder::FromWebBrowser(foregroundExplorer->Get()))
+                if (auto const folder = ExplorerFolder::FromWebBrowser(*foregroundExplorer->Get()); !folder.empty())
                 {
-                    callMainProgramImpl(folder->native());
+                    callMainProgramImpl(folder.native());
                     return S_OK;
                 }
             }

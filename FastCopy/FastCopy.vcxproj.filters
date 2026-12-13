@@ -330,6 +330,7 @@
       <Filter>Utils</Filter>
     </ClInclude>
     <ClInclude Include="..\Public\KeyboardHookSettings.h" />
+    <ClInclude Include="..\Public\LongPath.h" />
     <ClInclude Include="..\Public\ModulePath.h" />
     <ClInclude Include="KeyboardHookController.h" />
     <ClInclude Include="RecycleBinIcon.h">

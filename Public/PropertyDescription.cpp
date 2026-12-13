@@ -8,6 +8,8 @@ PropertyDescription::PropertyDescription(PROPERTYKEY key)
 	winrt::check_hresult(PSGetPropertyDescription(key, IID_PPV_ARGS(m_ptr.put())));
 }
 
+PropertyDescription::~PropertyDescription() = default;
+
 wil::unique_cotaskmem_string PropertyDescription::GetDisplayName()
 {
 	wil::unique_cotaskmem_string result;

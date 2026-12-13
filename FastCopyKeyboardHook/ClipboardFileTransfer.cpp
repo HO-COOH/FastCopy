@@ -2,74 +2,102 @@
 #include "ClipboardFormat.h"
 #include "AppFolders.h"
 #include "FastCopyLauncher.h"
+#include "LongPath.h"
 #include "RecordFile.h"
 #include <wil/resource.h>
-#include <ShlObj_core.h>
+#include <PathCch.h>
 #include <algorithm>
-#include <cstddef>
+#include <type_traits>
+#include "ShellIdlList.h"
+#include "HDrop.hpp"
 
-static std::optional<DWORD> GetPreferredDropEffect()
+static std::optional<DWORD> getPreferredDropEffect()
 {
-    ClipboardFormat const effect{ RegisterClipboardFormatW(CFSTR_PREFERREDDROPEFFECT) };
+	static auto preferredDropEffectFormat = RegisterClipboardFormatW(CFSTR_PREFERREDDROPEFFECT);
+    ClipboardFormat const effect{ preferredDropEffectFormat };
     if (!effect || effect.size() < sizeof(DWORD))
-    {
         return std::nullopt;
-    }
+
     return *reinterpret_cast<DWORD const*>(effect.data());
 }
 
-static std::optional<std::vector<std::wstring>> ReadDropFiles()
+
+// Explorer's CF_HDROP synthesis fails with ERROR_INSUFFICIENT_BUFFER whenever any selected
+// item exceeds MAX_PATH (or mangles names to 8.3). CFSTR_SHELLIDLIST carries the raw PIDLs
+// directly and resolves paths up to PATHCCH_MAX_CCH.
+static std::vector<std::wstring> readShellIdList(UINT shellIdListFormat)
 {
+    std::vector<std::wstring> paths;
+
+    ClipboardFormat const idList{ shellIdListFormat };
+    if (!idList || idList.size() < sizeof(CIDA))
+        return paths;
+
+    ShellIdlList const idlList{ idList.data() };
+	auto const count = idlList.Count();
+    if (count == 0)
+        return paths;
+
+    auto const& parentPidl = idlList.Parent();
+
+    wchar_t pathBuffer[PATHCCH_MAX_CCH]{};
+    paths.reserve(count);
+
+    for (UINT i = 0; i < count; ++i)
+    {
+        auto const& childPidl = idlList[i];
+        //we use std::remove_pointer_t here to silence unaligned warning
+        wil::unique_cotaskmem_ptr<std::remove_pointer_t<PIDLIST_ABSOLUTE>> fullPidl{ ILCombine(&parentPidl, &childPidl) };
+        if (!fullPidl || !SHGetPathFromIDListEx(
+                fullPidl.get(),
+                pathBuffer,
+                static_cast<DWORD>(std::size(pathBuffer)),
+                GPFIDL_DEFAULT))
+        {
+            //Non-filesystem items (e.g. MTP devices or virtual folders) cannot be handled
+            paths.clear();
+            return paths;
+        }
+
+        paths.push_back(LongPath::ToUnextended(pathBuffer));
+    }
+
+    return paths;
+}
+
+static std::vector<std::wstring> readDropFiles()
+{
+    std::vector<std::wstring> paths;
+
     ClipboardFormat const drop{ CF_HDROP };
     if (!drop)
-    {
-        return std::nullopt;
-    }
+        return paths;
 
-    // GlobalSize is the only bound available: the header carries neither a file count
-    // nor a list length, and the trailing empty string is the sole documented terminator.
-    auto const base = drop.data();
-    auto const size = drop.size();
-    if (size < sizeof(DROPFILES))
-    {
-        return std::nullopt;
-    }
-
-    // pFiles is a byte offset rather than a fixed sizeof(DROPFILES), so a producer may
-    // pad between the header and the list. Explorer always writes wide, in-bounds and
-    // aligned offsets, but the clipboard holds data from any process and none of these
-    // properties are documented as guaranteed, so anything that fails to add up is
-    // refused instead of interpreted.
-    auto const& header = *reinterpret_cast<DROPFILES const*>(base);
-    if (!header.fWide ||
-        header.pFiles < sizeof(DROPFILES) ||
-        header.pFiles > size ||
-        header.pFiles % sizeof(wchar_t) != 0)
-    {
-        return std::nullopt;
-    }
+	HDrop const dropData{ drop.data(), drop.size() };
+	if (!dropData.IsValid())
+		return paths;
 
     // A run of null-terminated paths ended by an extra null. Counting whole wchar_t from
     // the list start is the bounds validation DragQueryFileW used to do for us, and the
     // single forward walk is what it could not: it restarts from the head on every call,
     // which made reading N paths quadratic.
-    auto const* cursor = reinterpret_cast<wchar_t const*>(base + header.pFiles);
-    auto const* const end = cursor + (size - header.pFiles) / sizeof(wchar_t);
+    auto const* cursor = dropData.Begin();
+    auto const* const end = dropData.End();
 
-    std::vector<std::wstring> paths;
     while (cursor < end && *cursor)
     {
         auto const* const terminator = std::find(cursor, end, L'\0');
         if (terminator == end)
         {
             // The last path runs to the end of the block with no terminator in sight.
-            return std::nullopt;
+            paths.clear();
+            return paths;
         }
-        paths.emplace_back(cursor, terminator);
+        paths.push_back(LongPath::ToLongName(std::wstring_view{ cursor, terminator }));
         cursor = terminator + 1;
     }
 
-    return paths.empty() ? std::nullopt : std::optional{ std::move(paths) };
+    return paths;
 }
 
 std::optional<ClipboardFileTransfer> ClipboardFileTransfer::Read()
@@ -83,58 +111,56 @@ std::optional<ClipboardFileTransfer> ClipboardFileTransfer::Read()
     }
     auto const closeClipboard = wil::scope_exit([] { CloseClipboard(); });
 
-    auto paths = ReadDropFiles();
-    if (!paths)
+    static UINT const shellIdListFormat = RegisterClipboardFormatW(CFSTR_SHELLIDLIST);
+    auto paths = IsClipboardFormatAvailable(shellIdListFormat)
+        ? readShellIdList(shellIdListFormat)
+        : readDropFiles();
+    if (paths.empty())
     {
         return std::nullopt;
     }
 
-    ClipboardFileTransfer transfer{ .paths = std::move(*paths) };
-    if (auto const effect = GetPreferredDropEffect())
+    ClipboardFileTransfer transfer{ .paths = std::move(paths) };
+    if (auto const effect = getPreferredDropEffect())
     {
         auto const value = *effect;
         transfer.move = (value & DROPEFFECT_MOVE) && !(value & DROPEFFECT_COPY);
     }
 
-    return transfer;
+    return std::move(transfer);
 }
 
-static std::optional<std::filesystem::path> WriteRecordFile(ClipboardFileTransfer const& transfer)
+static std::filesystem::path WriteRecordFile(ClipboardFileTransfer const& transfer)
 {
     // The hook writes into its own folder: Recorder::HasRecord scans the shell
     // extension's, and a record left behind there would keep the Paste entry showing.
-    auto const path = AppFolders::ClipboardRecordsFolder(true) /
+    std::filesystem::path recordPath = AppFolders::ClipboardRecordsFolder(true) /
         MakeRecordFileName(transfer.move ? L'M' : L'C', L".bin");
 
-    RecordFile record{ path };
+    RecordFile record{ recordPath };
     for (auto const& source : transfer.paths)
     {
         record << source;
     }
-    if (record.Close())
+    if (!record.Close())
     {
-        return path;
+        std::error_code error;
+        std::filesystem::remove(recordPath, error);
+        recordPath.clear();
     }
-
-    std::error_code error;
-    std::filesystem::remove(path, error);
-    return std::nullopt;
+    return recordPath;
 }
 
 bool ClipboardFileTransfer::Paste(std::filesystem::path const& destination) const
 {
-    auto const record = WriteRecordFile(*this);
-    if (!record)
-    {
+    auto record = WriteRecordFile(*this);
+    if (record.empty())
         return false;
-    }
 
-    if (LaunchFastCopy(destination.native(), record->native()))
-    {
+    if (LaunchFastCopy(destination.native(), record.native()))
         return true;
-    }
 
     std::error_code error;
-    std::filesystem::remove(*record, error);
+    std::filesystem::remove(record, error);
     return false;
 }

@@ -21,7 +21,7 @@ enum class ProcessState
 struct RobocopyWorkItem
 {
 	RobocopyArgsBuilder args;
-	std::vector<std::wstring> jobFiles;
+	std::vector<std::wstring> filesInJob;
 	std::filesystem::path sourceRootDir;
 	std::filesystem::path destRootDir;
 	std::filesystem::path displaySource;
@@ -55,9 +55,9 @@ public:
 
 		try
 		{
-			if (!item.jobFiles.empty())
+			if (!item.filesInJob.empty())
 			{
-				auto& jobFile = status.m_jobFile.emplace(item.jobFiles);
+				auto& jobFile = status.m_jobFile.emplace(item.filesInJob);
 				item.args.JOB(jobFile.PathView());
 			}
 

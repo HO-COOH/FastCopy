@@ -6,6 +6,7 @@
 #include <filesystem>
 #include "Settings.h"
 #include <boost/algorithm/string.hpp>
+#include "LongPath.h"
 #include "RenameUtils.TempFileAutoDeleter.h"
 
 /**
@@ -85,10 +86,16 @@ namespace Utils
 		return true;
 	}
 
+	static bool pathExists(std::filesystem::path const& path)
+	{
+		std::error_code ec;
+		return std::filesystem::exists(LongPath::ToExtended<std::filesystem::path>(path), ec) && !ec;
+	}
+
 	void AddDestinationSuffixIfNeededForDirectory(std::filesystem::path const& source, std::filesystem::path& destination, std::wstring const& suffix)
 	{
 		//destination is already the final place, ie. has the folder name added to path
-		if (!std::filesystem::exists(destination))
+		if (!pathExists(destination))
 			return;
 
 		//we have duplicate folders, add suffix
@@ -96,7 +103,7 @@ namespace Utils
 		auto folderName = source.filename();
 		auto destinationParent = destination.parent_path();
 
-		if (auto firstCopyName = destinationParent / (folderName.wstring() + suffix).data(); !std::filesystem::exists(firstCopyName))
+		if (auto firstCopyName = destinationParent / (folderName.wstring() + suffix).data(); !pathExists(firstCopyName))
 		{
 			destination = std::move(firstCopyName);
 			return;
@@ -106,7 +113,7 @@ namespace Utils
 		for (int numberSuffix = 2;; ++numberSuffix)
 		{
 			if (auto numberedCopyName = destinationParent / std::format(L"{}{} ({})", folderName.wstring(), suffix, numberSuffix);
-				!std::filesystem::exists(numberedCopyName))
+				!pathExists(numberedCopyName))
 			{
 				destination = std::move(numberedCopyName);
 				return;
@@ -116,7 +123,7 @@ namespace Utils
 
 	void AddDestinationSuffixIfNeededForFile(std::filesystem::path const& source, std::filesystem::path& destination, std::wstring const& suffix)
 	{
-		if (!std::filesystem::exists(destination))
+		if (!pathExists(destination))
 			return;
 
 		//we have duplicate file, add suffix
@@ -127,7 +134,7 @@ namespace Utils
 		auto const extension = source.extension().wstring();
 
 		if (auto firstCopyName = destinationParent / (hasExtension ? std::format(L"{}{}{}", fileNameWithoutExtension, suffix, extension) : (fileNameWithoutExtension + suffix).data());
-			!std::filesystem::exists(firstCopyName))
+			!pathExists(firstCopyName))
 		{
 			destination = std::move(firstCopyName);
 			return;
@@ -137,7 +144,7 @@ namespace Utils
 		for (int numberSuffix = 2;; ++numberSuffix)
 		{
 			if (auto numberedCopyName = destinationParent / (hasExtension ? std::format(L"{}{} ({}){}", fileNameWithoutExtension, suffix, numberSuffix, extension) : std::format(L"{}{} ({})", fileNameWithoutExtension, suffix, numberSuffix));
-				!std::filesystem::exists(numberedCopyName))
+				!pathExists(numberedCopyName))
 			{
 				destination = std::move(numberedCopyName);
 				return;

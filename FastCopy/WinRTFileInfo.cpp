@@ -1,9 +1,11 @@
 #include "pch.h"
 #include "WinRTFileInfo.h"
+#include "LongPath.h"
 
 WinRTFileInfo::WinRTFileInfo(std::wstring_view path) noexcept
 {
-	if (!GetFileAttributesExW(path.data(), GetFileExInfoStandard, &m_data))
+	auto const extendedPath = LongPath::ToExtended(path);
+	if (!GetFileAttributesExW(extendedPath.c_str(), GetFileExInfoStandard, &m_data))
 		m_data = {};
 }
 

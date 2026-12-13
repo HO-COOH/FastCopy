@@ -2,7 +2,6 @@
 
 #include "ConfirmDeleteFileWindow.g.h"
 #include "ConfirmWindowBase.h"
-#include <filesystem>
 
 namespace winrt::FastCopy::implementation
 {
@@ -24,7 +23,6 @@ namespace winrt::FastCopy::implementation
 
         constexpr static winrt::Windows::Graphics::SizeInt32 Size{ 545, 222 };
     private:
-        std::filesystem::path m_path;
         winrt::com_ptr<FileInfoViewModel> m_fileInfo;
     };
 }

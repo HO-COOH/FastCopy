@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <wil/com.h>
+#include <wil/resource.h>
 
 struct IShellItem;
 
@@ -10,7 +11,7 @@ public:
 	ShellItem(IShellItem* ptr = nullptr) :m_ptr{ ptr } {}
 	ShellItem(wchar_t const* path);
 
-	wchar_t* GetDisplayName() const;
+	[[nodiscard]] wil::unique_cotaskmem_string GetDisplayName() const;
 	ShellItem GetParent();
 
 	IShellItem* Get() const { return m_ptr.get(); }

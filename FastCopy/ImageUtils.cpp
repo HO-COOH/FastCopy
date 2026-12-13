@@ -31,7 +31,7 @@ HICON GetHIconFromFile(std::wstring_view path)
 
 HBITMAP GetHBitmapFromFile(std::wstring_view path)
 {
-	winrt::com_ptr<IShellItem> item = CreateItemFromParsingName(ToBackslash(path).data());
+	winrt::com_ptr<IShellItem> item = CreateItemFromParsingName(path.data());
 	HBITMAP bitmap{};
 	item.as<IShellItemImageFactory>()->GetImage({ 96, 96 }, SIIGBF_BIGGERSIZEOK, &bitmap);
 	return bitmap;

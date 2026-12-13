@@ -49,7 +49,7 @@
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
       <SDLCheck>true</SDLCheck>
-      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp23</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>UNICODE;_UNICODE;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(SolutionDir)Public;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -76,6 +76,7 @@ xcopy "$(TargetPath)" "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\AppX\
     <ClCompile Include="..\Public\AppFolders.cpp" />
     <ClCompile Include="..\Public\ExplorerFolder.cpp" />
     <ClCompile Include="..\Public\FastCopyLauncher.cpp" />
+    <ClCompile Include="..\Public\ModulePath.cpp" />
     <ClCompile Include="..\Public\RecordFile.cpp" />
     <ClCompile Include="..\Public\ShellWindows.cpp" />
     <ClCompile Include="..\Public\WebBrowser2.cpp" />
@@ -94,16 +95,23 @@ xcopy "$(TargetPath)" "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\AppX\
     <ClInclude Include="..\Public\ExplorerFolder.h" />
     <ClInclude Include="..\Public\FastCopyLauncher.h" />
     <ClInclude Include="..\Public\KeyboardHookSettings.h" />
+    <ClInclude Include="..\Public\LongPath.h" />
+    <ClInclude Include="..\Public\ModulePath.h" />
     <ClInclude Include="..\Public\RecordFile.h" />
     <ClInclude Include="..\Public\ShellWindows.h" />
     <ClInclude Include="..\Public\WebBrowser2.h" />
     <ClInclude Include="ClipboardFileTransfer.h" />
     <ClInclude Include="ClipboardFormat.h" />
     <ClInclude Include="ExplorerWindow.h" />
+    <ClInclude Include="HDrop.hpp" />
     <ClInclude Include="KeyboardHook.h" />
     <ClInclude Include="KeyboardHookApp.h" />
     <ClInclude Include="PasteHotKey.h" />
     <ClInclude Include="PasteWindow.h" />
+    <ClInclude Include="ShellIdlList.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Manifest Include="app.manifest" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

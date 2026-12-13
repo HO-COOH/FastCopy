@@ -48,8 +48,9 @@ static bool isTextEntryWindow(HWND window)
 // (wil::ResultException) and are caught at the outer boundary; entries that are not
 // this frame are skipped, and a window whose active view does not support the older
 // IFolderView interfaces falls back to the browser location URL.
-static std::optional<std::filesystem::path> getActiveTabFolder(HWND frameWindow, GUITHREADINFO const& threadInfo)
+static std::filesystem::path getActiveTabFolder(HWND frameWindow, GUITHREADINFO const& threadInfo)
 {
+    std::filesystem::path result;
     ShellWindows shellWindows;
     auto const count = shellWindows.Count();
 
@@ -62,7 +63,7 @@ static std::optional<std::filesystem::path> getActiveTabFolder(HWND frameWindow,
             continue;
         }
 
-        auto const shellView = ExplorerFolder::ActiveView(browser.Get());
+        auto const shellView = ExplorerFolder::ActiveView(*browser.Get());
         HWND viewWindow{};
 
         // Tabs of one window share the frame, so the focused view is what picks out the
@@ -70,9 +71,10 @@ static std::optional<std::filesystem::path> getActiveTabFolder(HWND frameWindow,
         if (shellView && SUCCEEDED(shellView->GetWindow(&viewWindow)) &&
             (threadInfo.hwndFocus == viewWindow || IsChild(viewWindow, threadInfo.hwndFocus)))
         {
-            if (auto folder = ExplorerFolder::FromShellView(shellView.get()))
+            result = ExplorerFolder::FromShellView(*shellView);
+            if (!result.empty())
             {
-                return folder;
+                return result;
             }
 
             // Only one view holds the focus, so no later entry can be this tab, and its
@@ -87,7 +89,11 @@ static std::optional<std::filesystem::path> getActiveTabFolder(HWND frameWindow,
         }
     }
 
-    return locationFallback ? ExplorerFolder::FromWebBrowser(locationFallback.get()) : std::nullopt;
+    if (locationFallback)
+    {
+        result = ExplorerFolder::FromWebBrowser(*locationFallback);
+    }
+    return result;
 }
 
 bool IsExplorerWindow(HWND window)
@@ -101,18 +107,19 @@ bool IsExplorerWindow(HWND window)
     return isDesktopHwnd(window) || hasWindowClass(window, explorerClassNames);
 }
 
-std::optional<std::filesystem::path> GetExplorerFolder(HWND expectedForegroundWindow)
+std::filesystem::path GetExplorerFolder(HWND expectedForegroundWindow)
 {
+    std::filesystem::path result;
     if (GetForegroundWindow() != expectedForegroundWindow || !IsExplorerWindow(expectedForegroundWindow))
     {
-        return std::nullopt;
+        return result;
     }
 
     GUITHREADINFO threadInfo{ sizeof(threadInfo) };
     auto const foregroundThread = GetWindowThreadProcessId(expectedForegroundWindow, nullptr);
     if (!GetGUIThreadInfo(foregroundThread, &threadInfo) || isTextEntryWindow(threadInfo.hwndFocus))
     {
-        return std::nullopt;
+        return result;
     }
 
     // The desktop has no shell view to resolve; its folder is the user's desktop.
@@ -120,8 +127,10 @@ std::optional<std::filesystem::path> GetExplorerFolder(HWND expectedForegroundWi
     {
         wil::unique_cotaskmem_string desktopPath;
         THROW_IF_FAILED(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, wil::out_param(desktopPath)));
-        return std::filesystem::path{ desktopPath.get() };
+        result = desktopPath.get();
+        return result;
     }
 
-    return getActiveTabFolder(expectedForegroundWindow, threadInfo);
+    result = getActiveTabFolder(expectedForegroundWindow, threadInfo);
+    return result;
 }

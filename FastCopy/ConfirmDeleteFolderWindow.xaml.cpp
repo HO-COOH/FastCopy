@@ -6,20 +6,21 @@
 
 #include "ResourceHelper.h"
 #include "RobocopyViewModel.h"
+#include "LongPath.h"
 #include <filesystem>
-#include "PathUtils.h"
 
 namespace winrt::FastCopy::implementation
 {
     ConfirmDeleteFolderWindow::ConfirmDeleteFolderWindow(RobocopyViewModel& viewModel)
     {
-        auto& taskFile = viewModel.m_recordFile;
-        std::filesystem::path folderPath{ taskFile.GetItemPath(0) };
-        m_folderPath = winrt::hstring{ ToBackslash(folderPath.wstring()) };
-        m_folderName = winrt::hstring{ folderPath.filename().wstring() };
+        auto const& itemPath = viewModel.m_recordFile.GetItemPath(0);
+        std::filesystem::path const folderPath{ itemPath };
+        m_folderPath = winrt::hstring{ itemPath };
+        m_folderName = winrt::hstring{ folderPath.filename().native() };
         
         WIN32_FILE_ATTRIBUTE_DATA fileAttrData{};
-        if (GetFileAttributesExW(m_folderPath.c_str(), GetFileExInfoStandard, &fileAttrData))
+        auto const extendedPath = LongPath::ToExtended(itemPath);
+        if (GetFileAttributesExW(extendedPath.c_str(), GetFileExInfoStandard, &fileAttrData))
         {
             m_dateCreated = winrt::clock::from_FILETIME(fileAttrData.ftCreationTime);
         }

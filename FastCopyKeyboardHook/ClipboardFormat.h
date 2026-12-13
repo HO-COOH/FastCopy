@@ -5,7 +5,6 @@
 
 class ClipboardFormat
 {
-    HGLOBAL m_handle;
     wil::unique_hglobal_locked m_lock;
 public:
     ClipboardFormat(UINT format);

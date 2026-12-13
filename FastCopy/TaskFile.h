@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 #include "../FastCopyShellExtension/CopyOperation.h"
 
@@ -33,7 +34,10 @@ public:
 
 	constexpr int32_t GetNumFiles(size_t index) const noexcept { return m_items[index].numFiles; }
 	constexpr size_t GetItemCount() const noexcept { return m_items.size(); }
-	constexpr std::wstring const& GetItemPath(size_t index) const noexcept { return m_items[index].path; }
+	constexpr auto&& GetItemPath(this auto&& self, size_t index) noexcept
+	{
+		return std::forward_like<decltype(self)>(self.m_items[index].path);
+	}
 	constexpr bool IsDirectory(size_t index) const noexcept { return m_items[index].isDirectory; }
 	constexpr uint64_t GetItemSize(size_t index) const noexcept { return m_items[index].size; }
 	constexpr CopyOperation GetOperation() const noexcept { return m_operation; }

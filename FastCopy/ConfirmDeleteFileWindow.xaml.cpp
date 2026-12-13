@@ -6,7 +6,6 @@
 
 #include "ResourceHelper.h"
 #include "RobocopyViewModel.h"
-#include "PathUtils.h"
 #include <wil/com.h>
 #include "PropertyDescription.h"
 #include <propkey.h>
@@ -18,15 +17,14 @@ namespace winrt::FastCopy::implementation
     ConfirmDeleteFileWindow::ConfirmDeleteFileWindow(RobocopyViewModel& viewModel)
     {
         auto& taskFile = viewModel.m_recordFile;
-        m_path = std::filesystem::path{ taskFile.GetItemPath(0) };
-        m_fileInfo = winrt::make_self<FileInfoViewModel>(m_path.wstring(), false, viewModel);
+        m_fileInfo = winrt::make_self<FileInfoViewModel>(taskFile.GetItemPath(0), false, viewModel);
     }
 
     ConfirmDeleteFileWindow::~ConfirmDeleteFileWindow() = default;
 
     winrt::hstring ConfirmDeleteFileWindow::FilePath()
     {
-        return winrt::hstring{ ToBackslash(m_path.wstring()) };
+        return m_fileInfo->Path();
     }
     winrt::FastCopy::FileInfoViewModel ConfirmDeleteFileWindow::FileInfo()
     {

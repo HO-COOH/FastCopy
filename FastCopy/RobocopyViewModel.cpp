@@ -3,8 +3,10 @@
 #if __has_include("RobocopyViewModel.g.cpp")
 #include "RobocopyViewModel.g.cpp"
 #endif
+#include <concepts>
 #include <filesystem>
 #include <ranges>
+#include <type_traits>
 #include <unordered_map>
 #include "ReadableUnitConverter.h"
 #include "Global.h"
@@ -20,6 +22,7 @@
 #include "RenameUtils.h"
 #include "Settings.h"
 #include "EmptyFolder.h"
+#include "LongPath.h"
 #include "PathUtils.h"
 
 template<class... Ts>
@@ -33,18 +36,59 @@ static int clampRobocopyMT()
 
 /*
 	returns the file name of a file path, or the folder name of a folder
-	C:\User\SomeFolder\myFile.txt -> myFile
-	C:\User\SomeFolder\  (regardless of how many trailing / or \) -> SomeFolder
+	C:\User\SomeFolder\myFile.txt -> myFile.txt
+	C:\User\SomeFolder\  (regardless of how many trailing \) -> SomeFolder
 */
 template<typename Char>
 static constexpr std::basic_string_view<Char> extractFilename(std::basic_string_view<Char> path) noexcept
 {
-	constexpr Char separators[]{ Char{ '\\' }, Char{ '/' }, Char{ '\0' } };
-	while (!path.empty() && (path.back() == Char{ '\\' } || path.back() == Char{ '/' }))
+	while (!path.empty() && path.back() == Char{ '\\' })
 		path.remove_suffix(1);
-	auto const pos = path.find_last_of(separators);
+	auto const pos = path.find_last_of(Char{ '\\' });
 	return pos == std::basic_string_view<Char>::npos ? path : path.substr(pos + 1);
 }
+
+struct CaseInsensitivePathHash
+{
+	[[nodiscard]] static size_t operator()(std::filesystem::path const& path) noexcept
+	{
+		std::wstring_view const str = path.native();
+		if (str.empty())
+			return std::hash<std::wstring_view>{}({});
+
+		wchar_t buf[PATHCCH_MAX_CCH];
+		auto const len = static_cast<int>((std::min)(str.size(), std::size(buf)));
+		auto const written = LCMapStringEx(
+			LOCALE_NAME_INVARIANT,
+			LCMAP_UPPERCASE,
+			str.data(),
+			len,
+			buf,
+			static_cast<int>(std::size(buf)),
+			nullptr,
+			nullptr,
+			0
+		);
+		return std::hash<std::wstring_view>{}(
+			written > 0 ? std::wstring_view{ buf, static_cast<size_t>(written) } : str
+		);
+	}
+};
+
+struct CaseInsensitivePathEqual
+{
+	[[nodiscard]] static bool operator()(std::filesystem::path const& lhs, std::filesystem::path const& rhs) noexcept
+	{
+		auto const& a = lhs.native();
+		auto const& b = rhs.native();
+		return a.size() == b.size() &&
+			CompareStringOrdinal(
+				a.data(), static_cast<int>(a.size()),
+				b.data(), static_cast<int>(b.size()),
+				TRUE
+			) == CSTR_EQUAL;
+	}
+};
 
 namespace winrt::FastCopy::implementation
 {
@@ -111,24 +155,22 @@ namespace winrt::FastCopy::implementation
 		return std::clamp(percent, 0.0, 1.0);
 	}
 
-	RobocopyWorkItem RobocopyViewModel::makeDirectoryWorkItem(std::filesystem::path const& sourcePath, int32_t itemFileCount)
+	RobocopyWorkItem RobocopyViewModel::makeDirectoryWorkItem(std::filesystem::path&& sourcePath, int32_t itemFileCount)
 	{
-		RobocopyWorkItem item;
-		item.displaySource = sourcePath;
-		item.itemFileCount = itemFileCount;
+		RobocopyWorkItem item
+		{
+			.displaySource = sourcePath,
+			.itemFileCount = itemFileCount
+		};
 
 		auto const operation = m_recordFile.GetOperation();
 		if (operation == CopyOperation::Delete)
 		{
-			std::filesystem::path targetDir = sourcePath;
-			targetDir.make_preferred();
-
 			item.sourceRootDir = EmptyFolder::GetOrCreate();
-			item.destRootDir = targetDir;
 			item.deleteDestRoot = true;
 
-			item.args.Source(item.sourceRootDir.wstring())
-				.Destination(targetDir.wstring())
+			item.args.Source(item.sourceRootDir.native())
+				.Destination(sourcePath.native())
 				.NJS()
 				.NJH()
 				.NP()
@@ -140,19 +182,18 @@ namespace winrt::FastCopy::implementation
 				.R(0)
 				.W(0)
 				.MT(clampRobocopyMT());
+
+			item.destRootDir = std::move(sourcePath);
 		}
 		else
 		{
 			auto const isMove = (operation == CopyOperation::Move);
-			std::filesystem::path finalSourcePath = sourcePath;
-			finalSourcePath.make_preferred();
-
-			std::filesystem::path finalDestinationPath = m_destination / finalSourcePath.filename();
+			std::filesystem::path finalDestinationPath = m_destination / sourcePath.filename();
 
 			static std::wstring const suffix{ Settings{}.Get<winrt::hstring>(Settings::RenameSuffix, L" - Copy") };
-			Utils::AddDestinationSuffixIfNeededForDirectory(finalSourcePath, finalDestinationPath, suffix);
+			Utils::AddDestinationSuffixIfNeededForDirectory(sourcePath, finalDestinationPath, suffix);
 
-			item.args.Source(finalSourcePath.native())
+			item.args.Source(sourcePath.native())
 				.Destination(finalDestinationPath.native())
 				.V()
 				.NJS()
@@ -170,30 +211,40 @@ namespace winrt::FastCopy::implementation
 			if (isMove)
 				item.args.MOVE();
 
-			item.sourceRootDir = std::move(finalSourcePath);
+			item.sourceRootDir = std::move(sourcePath);
 			item.destRootDir = std::move(finalDestinationPath);
 		}
 
 		return item;
 	}
 
+	template<typename Files>
 	RobocopyWorkItem RobocopyViewModel::makeFileBatchWorkItem(
-		std::filesystem::path const& parentDir,
-		std::vector<std::wstring>&& fileNames,
-		bool useJobFile)
+		std::filesystem::path parentDir,
+		Files&& files)
 	{
+		constexpr bool isBatch = std::same_as<std::remove_cvref_t<Files>, std::vector<std::wstring>>;
+		static_assert(isBatch || std::convertible_to<Files, std::wstring_view>);
+
 		RobocopyWorkItem item;
-		item.displaySource = parentDir / fileNames.front();
-		item.itemFileCount = static_cast<int32_t>(fileNames.size());
+		if constexpr (isBatch)
+		{
+			item.displaySource = parentDir / files.front();
+			item.itemFileCount = static_cast<int32_t>(files.size());
+		}
+		else
+		{
+			item.displaySource = parentDir / std::wstring_view{ files };
+			item.itemFileCount = 1;
+		}
 
 		auto const operation = m_recordFile.GetOperation();
 		if (operation == CopyOperation::Delete)
 		{
 			item.sourceRootDir = EmptyFolder::GetOrCreate();
-			item.destRootDir = parentDir;
 
-			item.args.Source(item.sourceRootDir.wstring())
-				.Destination(parentDir.wstring())
+			item.args.Source(item.sourceRootDir.native())
+				.Destination(parentDir.native())
 				.NJS()
 				.NJH()
 				.NP()
@@ -205,12 +256,13 @@ namespace winrt::FastCopy::implementation
 				.R(0)
 				.W(0)
 				.MT(clampRobocopyMT());
+
+			item.destRootDir = std::move(parentDir);
 		}
 		else
 		{
 			auto const isMove = (operation == CopyOperation::Move);
 
-			item.sourceRootDir = parentDir;
 			item.destRootDir = m_destination;
 
 			item.args.Source(parentDir.native())
@@ -233,15 +285,17 @@ namespace winrt::FastCopy::implementation
 			// Use /MOV (files only) rather than /MOVE so moving all files out of parentDir never deletes parentDir itself
 			if (isMove)
 				item.args.MOV();
+
+			item.sourceRootDir = std::move(parentDir);
 		}
 
-		if (useJobFile)
+		if constexpr (isBatch)
 		{
-			item.jobFiles = std::move(fileNames);
+			item.filesInJob = std::forward<Files>(files);
 		}
 		else
 		{
-			std::array<std::wstring_view, 1> fileArg{ fileNames.front() };
+			std::array<std::wstring_view, 1> fileArg{ files };
 			item.args.File(fileArg);
 		}
 
@@ -250,24 +304,22 @@ namespace winrt::FastCopy::implementation
 
 	std::vector<RobocopyWorkItem> RobocopyViewModel::buildWorkItems()
 	{
-		struct FileBatch
-		{
-			std::filesystem::path parentDir;
-			std::vector<std::wstring> fileNames;
-		};
-
 		auto const operation = m_recordFile.GetOperation();
 
 		bool destOriginallyEmpty = false;
 		if (operation == CopyOperation::Copy || operation == CopyOperation::Move)
 		{
 			std::error_code ec;
-			destOriginallyEmpty = std::filesystem::is_empty(m_destination, ec) && !ec;
+			destOriginallyEmpty = std::filesystem::is_empty(LongPath::ToExtended<std::filesystem::path>(m_destination), ec) && !ec;
 		}
 
 		std::vector<RobocopyWorkItem> workItems;
-		std::vector<FileBatch> fileBatches;
-		std::unordered_map<std::wstring, size_t> parentDirToBatchIndex;
+		std::unordered_map<
+			std::filesystem::path,
+			std::vector<std::wstring>,
+			CaseInsensitivePathHash,
+			CaseInsensitivePathEqual
+		> fileBatches;
 		std::vector<winrt::com_ptr<FileCompareViewModel>> pendingDuplicates;
 
 		auto const itemCount = m_recordFile.GetItemCount();
@@ -276,12 +328,13 @@ namespace winrt::FastCopy::implementation
 			if (!m_processPool.WaitIfPaused())
 				return {};
 
-			auto const& itemPathStr = m_recordFile.GetItemPath(i);
-			auto const isDirectory = m_recordFile.IsDirectory(i);
+			auto& itemPathStr = m_recordFile.GetItemPath(i);
+
 			auto const itemFileCount = m_recordFile.GetNumFiles(i);
 
 			if (operation == CopyOperation::Move && ShellCopy::IsInSameDiskPartition(itemPathStr, m_destination.native()))
 			{
+				//Same partition fast move, run immediately without robocopy
 				updateCurrentSource(itemPathStr);
 				ShellCopy::Move(itemPathStr, m_destination.native());
 				destOriginallyEmpty = false;
@@ -291,20 +344,21 @@ namespace winrt::FastCopy::implementation
 				continue;
 			}
 
-			if (isDirectory)
+			if (m_recordFile.IsDirectory(i))
 			{
-				workItems.push_back(makeDirectoryWorkItem(std::filesystem::path{ itemPathStr }, itemFileCount));
+				//is a folder, translate to a work item directly
+				workItems.push_back(makeDirectoryWorkItem(std::filesystem::path{ std::move(itemPathStr) }, itemFileCount));
 				continue;
 			}
 
-			std::filesystem::path sourcePath{ itemPathStr };
-			auto fileName = sourcePath.filename().wstring();
+			//Now, check for file duplicates in the destination
+			auto const fileNameView = extractFilename(std::wstring_view{ itemPathStr });
 
-			if (operation == CopyOperation::Copy || operation == CopyOperation::Move)
+			if (!destOriginallyEmpty && (operation == CopyOperation::Copy || operation == CopyOperation::Move))
 			{
 				std::error_code existsEc;
-				if (auto const destFilePath = m_destination / fileName;
-					!destOriginallyEmpty && std::filesystem::exists(destFilePath, existsEc) && !existsEc)
+				if (auto const destFilePath = m_destination / fileNameView;
+					std::filesystem::exists(LongPath::ToExtended<std::filesystem::path>(destFilePath), existsEc) && !existsEc)
 				{
 					pendingDuplicates.push_back(winrt::make_self<FileCompareViewModel>(itemPathStr, destFilePath.native(), *this));
 					m_hasDuplicates.store(true, std::memory_order_seq_cst);
@@ -312,27 +366,19 @@ namespace winrt::FastCopy::implementation
 				}
 			}
 
-			std::filesystem::path parentDir = sourcePath.parent_path();
-			parentDir.make_preferred();
+			std::wstring fileName{ fileNameView };
+			PathCchRemoveFileSpec(itemPathStr.data(), itemPathStr.size() + 1);
+			itemPathStr.resize(std::char_traits<wchar_t>::length(itemPathStr.data()));
+			std::filesystem::path parentDir{ std::move(itemPathStr) };
 
-			if (!RobocopyJobFile::CanUseInJobFile(fileName))
+			if (!RobocopyJobFile::IsValidNameInJobFile(fileName))
 			{
-				std::vector<std::wstring> singleFile;
-				singleFile.push_back(std::move(fileName));
-				workItems.push_back(makeFileBatchWorkItem(parentDir, std::move(singleFile), false));
+				//if the file name is invalid for a robocopy job file, make a work item for it
+				workItems.push_back(makeFileBatchWorkItem(std::move(parentDir), std::wstring_view{ fileName }));
 				continue;
 			}
 
-			std::wstring batchKey = parentDir.wstring();
-			if (!batchKey.empty())
-				CharUpperBuffW(batchKey.data(), static_cast<DWORD>(batchKey.size()));
-
-			auto [it, inserted] = parentDirToBatchIndex.try_emplace(std::move(batchKey), fileBatches.size());
-			if (inserted)
-			{
-				fileBatches.push_back(FileBatch{ .parentDir = std::move(parentDir), .fileNames = {} });
-			}
-			fileBatches[it->second].fileNames.push_back(std::move(fileName));
+			fileBatches[std::move(parentDir)].push_back(std::move(fileName));
 		}
 
 		if (!pendingDuplicates.empty() && m_processPool.GetState() == ProcessState::Running)
@@ -354,13 +400,19 @@ namespace winrt::FastCopy::implementation
 			});
 		}
 
-		for (auto& batch : fileBatches)
+		for (auto it = fileBatches.begin(); it != fileBatches.end(); )
 		{
 			if (m_processPool.GetState() != ProcessState::Running)
 				return {};
 
-			bool const useJobFile = batch.fileNames.size() > 1;
-			workItems.push_back(makeFileBatchWorkItem(batch.parentDir, std::move(batch.fileNames), useJobFile));
+			auto node = fileBatches.extract(it++);
+			auto& parentDir = node.key();
+			auto& fileNames = node.mapped();
+			workItems.push_back(
+				fileNames.size() == 1
+					? makeFileBatchWorkItem(std::move(parentDir), std::wstring_view{ fileNames.front() })
+					: makeFileBatchWorkItem(std::move(parentDir), std::move(fileNames))
+			);
 		}
 
 		return workItems;
@@ -459,7 +511,11 @@ namespace winrt::FastCopy::implementation
 						{
 							srcConflictPath = conflictPath;
 							std::error_code relEc;
-							auto rel = std::filesystem::relative(conflictPath, status.m_sourceRootDir, relEc);
+							auto rel = std::filesystem::relative(
+								LongPath::ToExtended<std::filesystem::path>(conflictPath),
+								LongPath::ToExtended<std::filesystem::path>(status.m_sourceRootDir),
+								relEc
+							);
 							dstConflictPath = (!relEc && !rel.empty()) ? (status.m_destRootDir / rel) : (status.m_destRootDir / conflictPath.filename());
 						}
 						else
@@ -481,7 +537,11 @@ namespace winrt::FastCopy::implementation
 
 						std::filesystem::path currentSubfolderPath = Utf8ToPath(existingDir.path);
 						std::error_code relEc;
-						std::filesystem::path relativePath = std::filesystem::relative(currentSubfolderPath, status.m_sourceRootDir, relEc);
+						std::filesystem::path relativePath = std::filesystem::relative(
+							LongPath::ToExtended<std::filesystem::path>(currentSubfolderPath),
+							LongPath::ToExtended<std::filesystem::path>(status.m_sourceRootDir),
+							relEc
+						);
 						std::filesystem::path destinationSubfolderPath = (!relEc && !relativePath.empty())
 							? (status.m_destRootDir / relativePath).lexically_normal()
 							: status.m_destRootDir;
@@ -506,7 +566,7 @@ namespace winrt::FastCopy::implementation
 							m_processPool.GetState() == ProcessState::Running)
 						{
 							std::error_code ec;
-							std::filesystem::remove_all(status.m_destRootDir, ec);
+							std::filesystem::remove_all(LongPath::ToExtended<std::filesystem::path>(status.m_destRootDir), ec);
 							++status.m_finishedFiles;
 							m_finishedFiles.fetch_add(1, std::memory_order_relaxed);
 						}
@@ -672,7 +732,7 @@ namespace winrt::FastCopy::implementation
 	}
 	void RobocopyViewModel::OnUpdateCopySpeed(ProcessIoCounter::IOCounterDiff diff)
 	{
-		m_bytesPerSec = ReadableUnitConverter::Speed::BytesPerSec(diff.read, diff.duration);
+		m_bytesPerSec = ReadableUnitConverter::Speed::BytesPerSec(diff.write, diff.duration);
 		raisePropertyChange(L"Speed");
 	}
 	winrt::Windows::Foundation::IReference<bool> RobocopyViewModel::UseSource()
@@ -723,8 +783,9 @@ namespace winrt::FastCopy::implementation
 
 			//Added to m_copiedBytes only after this item is done below, but read now, as a move removes the source
 			//m_totalSize includes the source whatever is chosen, so keeping the destination counts as done too
+			auto const extendedSource = LongPath::ToExtended<std::filesystem::path>(file1->Path());
 			std::error_code ec;
-			auto const sourceSize = std::filesystem::file_size(file1->Path().data(), ec);
+			auto const sourceSize = std::filesystem::file_size(extendedSource, ec);
 
 			if (file1Selected && file2Selected)
 			{
@@ -743,8 +804,8 @@ namespace winrt::FastCopy::implementation
 				try 
 				{
 					std::filesystem::copy(
-						file1->Path().data(), 
-						std::filesystem::path{ file2->Path().data() }.parent_path(),
+						extendedSource,
+						LongPath::ToExtended<std::filesystem::path>(std::filesystem::path{ file2->Path().data() }.parent_path()),
 						std::filesystem::copy_options::overwrite_existing
 					);
 				}

@@ -1,5 +1,4 @@
 #include "pch.h"
-#include "CommandLine.h"
 #include "AppLaunchMode.h"
 #include <string_view>
 #include <shellapi.h>
@@ -11,11 +10,10 @@ static AppLaunchMode getAppLaunchMode(std::wstring_view view)
 {
 	//A toast "Open" action re-launches us through the "fastcopy" protocol with an "open" authority.
 	//Windows normalizes the URI (eg "fastcopy://open?x" is delivered as "fastcopy://open/?x"), so
-	//match the "open" authority rather than an exact prefix, and check it before the generic copy
-	//prefix (copy URIs look like fastcopy://"<dest>"|...) so we do not treat it as a copy job.
+	//match the "open" authority rather than an exact prefix.
 	if (view.starts_with(L"fastcopy://open"))
 		return AppLaunchMode::OpenLocation;
-	else if (view.starts_with(L"fastcopy://"))
+	if (view.find_first_not_of(L" \t") != std::wstring_view::npos)
 		return AppLaunchMode::LaunchCopy;
 	return AppLaunchMode::LaunchSettings;
 }
@@ -63,8 +61,7 @@ int __stdcall wWinMain(
 			winrt::init_apartment(winrt::apartment_type::single_threaded);
 			winrt::Microsoft::UI::Xaml::Application::Start([=](auto&&)
 			{
-				Command command{ cmd };
-				winrt::make<winrt::FastCopy::implementation::App>(appLaunchMode, command);
+				winrt::make<winrt::FastCopy::implementation::App>(appLaunchMode);
 			});
 			return 0;
 		}

@@ -98,8 +98,9 @@ namespace winrt::FastCopy::implementation
         wil::task<TaskFile::TaskCount> countItemsAsync();
         winrt::fire_and_forget runCopyLoopAsync();
         std::vector<RobocopyWorkItem> buildWorkItems();
-        RobocopyWorkItem makeDirectoryWorkItem(std::filesystem::path const& sourcePath, int32_t itemFileCount);
-        RobocopyWorkItem makeFileBatchWorkItem(std::filesystem::path const& parentDir, std::vector<std::wstring>&& fileNames, bool useJobFile);
+        RobocopyWorkItem makeDirectoryWorkItem(std::filesystem::path&& sourcePath, int32_t itemFileCount);
+        template<typename Files>
+        RobocopyWorkItem makeFileBatchWorkItem(std::filesystem::path parentDir, Files&& files);
         void launchWorkItem(RobocopyWorkItem&& item);
         void completeRobocopyStage();
         void updateCurrentSource(std::wstring_view path);

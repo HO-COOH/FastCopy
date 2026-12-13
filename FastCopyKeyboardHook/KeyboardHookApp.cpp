@@ -155,10 +155,10 @@ void KeyboardHookApp::handlePaste(HWND expectedExplorerWindow)
 
     // Each step gates the next: the clipboard is not read without a folder to paste
     // into, and nothing is launched until both are in hand.
-    if (auto const destination = GetExplorerFolder(expectedExplorerWindow))
+    if (auto const destination = GetExplorerFolder(expectedExplorerWindow); !destination.empty())
     {
         auto transfer = ClipboardFileTransfer::Read();
-        if (transfer && transfer->Paste(*destination))
+        if (transfer && transfer->Paste(destination))
         {
             if (transfer->move)
             {

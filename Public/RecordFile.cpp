@@ -1,8 +1,8 @@
 ﻿#include "RecordFile.h"
+#include "LongPath.h"
 
 #include <Windows.h>
 
-#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <format>
@@ -24,9 +24,8 @@ bool RecordFile::Close()
 
 RecordFile& RecordFile::operator<<(std::wstring_view path)
 {
-    // The reader wants forward slashes, and the caller's string is not ours to rewrite.
-    std::wstring normalized{ path };
-    std::ranges::replace(normalized, L'\\', L'/');
+    // Sanitize to a standard Win32 path (no \\?\ prefix).
+    auto const normalized = LongPath::ToUnextended(path);
 
     // A stream that has already failed ignores these, so no guard is needed.
     auto const length = normalized.size();

@@ -1,21 +1,24 @@
 #include "ShellItem.h"
+#include "LongPath.h"
+#include <wil/resource.h>
 #include <ShObjIdl_core.h>
 
 ShellItem::ShellItem(wchar_t const* path)
 {
-    THROW_IF_FAILED(SHCreateItemFromParsingName(path, nullptr, IID_PPV_ARGS(m_ptr.put())));
+    auto const normalized = LongPath::ToUnextended(path);
+    THROW_IF_FAILED(SHCreateItemFromParsingName(normalized.c_str(), nullptr, IID_PPV_ARGS(m_ptr.put())));
 }
 
-wchar_t* ShellItem::GetDisplayName() const
+wil::unique_cotaskmem_string ShellItem::GetDisplayName() const
 {
-    wchar_t* ret;
-    m_ptr->GetDisplayName(SIGDN_FILESYSPATH, &ret);
+    wil::unique_cotaskmem_string ret;
+    m_ptr->GetDisplayName(SIGDN_FILESYSPATH, wil::out_param(ret));
     return ret;
 }
 
 ShellItem ShellItem::GetParent()
 {
-    IShellItem* parent;
+    IShellItem* parent{};
     m_ptr->GetParent(&parent);
     return ShellItem{ parent };
 }

@@ -1,14 +1,12 @@
 #include "ClipboardFormat.h"
 
-ClipboardFormat::ClipboardFormat(UINT format)
-    : m_handle{ GetClipboardData(format) }
-    , m_lock{ m_handle }
+ClipboardFormat::ClipboardFormat(UINT format) : m_lock{ GetClipboardData(format) }
 {
 }
 
 ClipboardFormat::operator bool() const
 {
-    return m_lock.get() != nullptr;
+    return static_cast<bool>(m_lock);
 }
 
 std::byte const* ClipboardFormat::data() const
@@ -18,5 +16,5 @@ std::byte const* ClipboardFormat::data() const
 
 SIZE_T ClipboardFormat::size() const
 {
-    return GlobalSize(m_handle);
+    return GlobalSize(m_lock.get());
 }

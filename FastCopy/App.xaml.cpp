@@ -10,15 +10,13 @@
 #include "ConfirmDeleteFileWindow.xaml.h"
 #include "ConfirmDeleteFolderWindow.xaml.h"
 #include "ConfirmDeleteMultipleItemsWindow.xaml.h"
-#include <winrt/Windows.ApplicationModel.DataTransfer.h>
 #include "CommandLine.h"
 #include "DebugLogger.h"
-#include <winrt/Windows.System.h>
 #include <filesystem>
-#include "Global.h"
 #include "RobocopyViewModel.h"
 #include "SettingsViewModel.h"
 #include "KeyboardHookController.h"
+#include "LongPath.h"
 #include "WindowHelper.h"
 
 
@@ -35,7 +33,7 @@ namespace winrt::FastCopy::implementation
         co_await winrt::resume_on_signal(completionEvent.get());
         co_return impl->Result;
     }
-    App::App(AppLaunchMode mode, Command& command) : m_launchMode{ mode }, m_command{ command }
+    App::App(AppLaunchMode mode) : m_launchMode{ mode }
     {
         InitializeComponent();
 
@@ -109,13 +107,13 @@ namespace winrt::FastCopy::implementation
 
     void App::normalLaunch()
     {
-        winrt::hstring recordFile{ m_command.RecordFile() };
+        Command command;
         //destination could be empty if delete is invoked
-        m_robocopyViewModel = winrt::make_self<RobocopyViewModel>(recordFile, m_command.GetDestination());
+        m_robocopyViewModel = winrt::make_self<RobocopyViewModel>(winrt::hstring{ command.m_recordFile }, std::move(command.m_destination));
 #ifndef _DEBUG
-        if (recordFile.empty())
+        if (command.m_recordFile.empty())
             return;
-#endif // !_DEBUG
+#endif
 
 
         Settings settings;
@@ -126,7 +124,7 @@ namespace winrt::FastCopy::implementation
             return;
         }
 
-        LOGI(L"App started, record file: {}", recordFile.data());
+        LOGI(L"App started, record file: {}", command.m_recordFile);
 
 		winrt::make_self<CopyDialogWindow>(*m_windowEffectHelper, *m_robocopyViewModel)->Activate();
         m_robocopyViewModel->Start();
@@ -145,7 +143,7 @@ namespace winrt::FastCopy::implementation
             if (!co_await ShowConfirmWindowAsync(winrt::make_self<ConfirmDeleteMultipleItemsWindow>(*m_robocopyViewModel).get()))
                 co_return;
         }
-        else if (std::filesystem::is_directory(taskFile.GetItemPath(0)))
+        else if (std::error_code ec; std::filesystem::is_directory(LongPath::ToExtended<std::filesystem::path>(taskFile.GetItemPath(0)), ec))
         {
             if (!co_await ShowConfirmWindowAsync(winrt::make_self<ConfirmDeleteFolderWindow>(*m_robocopyViewModel).get()))
                 co_return;

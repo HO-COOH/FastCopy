@@ -18,7 +18,7 @@ public:
 
 	[[nodiscard]] std::wstring_view PathView() const noexcept;
 
-	[[nodiscard]] static constexpr bool CanUseInJobFile(std::wstring_view fileName) noexcept
+	[[nodiscard]] static constexpr bool IsValidNameInJobFile(std::wstring_view fileName) noexcept
 	{
 		if (fileName.empty())
 			return false;

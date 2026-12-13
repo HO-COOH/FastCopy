@@ -11,7 +11,6 @@
 #include <atlbase.h>
 #include <ShlObj_core.h>
 #include <wil/com.h>
-#include "PathUtils.h"
 #include "ShellItem2.h"
 #include "PropertyDescription.h"
 #include "RobocopyViewModel.h"
@@ -21,7 +20,7 @@ namespace winrt::FastCopy::implementation
 {
 	FileInfoViewModel::FileInfoViewModel(std::wstring_view path, bool isSource, RobocopyViewModel& robocopyViewModel) :
 		WinRTFileInfo{ path },
-		m_path{ ToBackslash(path) }, 
+		m_path{ path }, 
 		m_shellItem{ m_path.data() },
 		m_isSource{ isSource },
 		m_robocopyViewModel{ robocopyViewModel }

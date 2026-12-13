@@ -1,5 +1,6 @@
 ﻿#include "pch.h"
 #include "TaskFile.h"
+#include "LongPath.h"
 #include <algorithm>
 #include <cstring>
 #include <memory>
@@ -9,7 +10,7 @@
 
 static constexpr CopyOperation parseOperation(std::wstring_view path)
 {
-	auto const slashPos = path.find_last_of(LR"(\/)");
+	auto const slashPos = path.find_last_of(L'\\');
 	auto const filename = (slashPos == std::wstring_view::npos) ? path : path.substr(slashPos + 1);
 	if (filename.empty())
 		return CopyOperation::Copy;
@@ -54,7 +55,7 @@ struct FolderScanner
 
 	void Scan()
 	{
-		if (path.back() != L'\\' && path.back() != L'/')
+		if (path.back() != L'\\')
 			path.push_back(L'\\');
 		auto const baseLen = path.size();
 		path.push_back(L'*');
@@ -97,14 +98,13 @@ struct FolderScanner
 	}
 };
 
-static TaskFile::TaskCount getFileCountAndSizeInFolder(std::wstring_view rootPath, bool countDirs)
+static TaskFile::TaskCount getFileCountAndSizeInFolder(std::wstring&& extendedRootPath, bool countDirs)
 {
-	if (rootPath.empty())
+	if (extendedRootPath.empty())
 		return {};
 
-	FolderScanner scanner{ .countDirs = countDirs };
-	scanner.path.reserve(MAX_PATH);
-	scanner.path.assign(rootPath);
+	FolderScanner scanner{ .path = std::move(extendedRootPath), .countDirs = countDirs };
+	scanner.path.reserve(scanner.path.size() + MAX_PATH);
 	scanner.Scan();
 	return scanner.result;
 }
@@ -183,11 +183,12 @@ TaskFile::TaskCount TaskFile::ComputeCountAndSize()
 	auto const isDelete = m_operation == CopyOperation::Delete;
 	for (auto& item : m_items)
 	{
+		auto extendedPath = LongPath::ToExtended(item.path);
 		WIN32_FILE_ATTRIBUTE_DATA attrData{};
-		auto const hasAttr = GetFileAttributesExW(item.path.c_str(), GetFileExInfoStandard, &attrData);
+		auto const hasAttr = GetFileAttributesExW(extendedPath.c_str(), GetFileExInfoStandard, &attrData);
 		if (hasAttr && (attrData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
 		{
-			auto const [folderCount, folderSize] = getFileCountAndSizeInFolder(item.path, isDelete);
+			auto const [folderCount, folderSize] = getFileCountAndSizeInFolder(std::move(extendedPath), isDelete);
 			auto const entryCount = isDelete ? folderCount + 1 : folderCount;
 			item.isDirectory = true;
 			item.numFiles = entryCount;

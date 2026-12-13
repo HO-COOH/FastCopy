@@ -10,8 +10,6 @@
 #include "FastcopySettingsSingleInstanceLock.h"
 #include "WindowEffectHelper.h"
 
-class Command;
-
 namespace winrt::FastCopy::implementation
 {
 	struct RobocopyViewModel;
@@ -19,7 +17,7 @@ namespace winrt::FastCopy::implementation
 
     struct App : AppT<App>
     {
-        App(AppLaunchMode launchMode, Command& command);
+        App(AppLaunchMode launchMode);
         ~App();
 
         void OnLaunched(Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
@@ -35,7 +33,6 @@ namespace winrt::FastCopy::implementation
         winrt::com_ptr<winrt::FastCopy::implementation::RobocopyViewModel> m_robocopyViewModel;
         winrt::com_ptr<winrt::FastCopy::implementation::SettingsViewModel> m_settingsViewModel;
 		AppLaunchMode const m_launchMode;
-		Command& m_command;
         /**
          * @brief Open the settings GUI.
          */

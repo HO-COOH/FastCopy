@@ -19,12 +19,11 @@ namespace ShellCopy
 	{
 		try 
 		{
-			winrt::com_ptr<IFileOperation> pfo;
-			winrt::check_hresult(CoCreateInstance(CLSID_FileOperation, NULL, CLSCTX_ALL, IID_PPV_ARGS(pfo.put())));
+			auto pfo = winrt::create_instance<IFileOperation>(CLSID_FileOperation);
 			winrt::check_hresult(pfo->SetOperationFlags(FOF_NO_UI));
 
-			winrt::com_ptr<IShellItem> psiFrom = CreateItemFromParsingName(ToBackslash(source).data()),
-				psiDest = CreateItemFromParsingName(ToBackslash(destination).data());
+			winrt::com_ptr<IShellItem> psiFrom = CreateItemFromParsingName(source.data()),
+				psiDest = CreateItemFromParsingName(destination.data());
 			winrt::check_hresult(pfo->MoveItem(psiFrom.get(), psiDest.get(), nullptr, nullptr));
 			winrt::check_hresult(pfo->PerformOperations());
 		}

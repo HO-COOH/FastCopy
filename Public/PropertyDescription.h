@@ -10,6 +10,7 @@ class PropertyDescription
 	winrt::com_ptr<IPropertyDescription> m_ptr;
 public:
 	PropertyDescription(PROPERTYKEY key);
+	~PropertyDescription();
 
 	wil::unique_cotaskmem_string GetDisplayName();
 };

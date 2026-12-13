@@ -14,26 +14,8 @@
 #include "KeyFormatter.hpp"
 #include "WindowEffectHelper.h"
 #include "RobocopyViewModel.h"
+#include <shellapi.h>
 #pragma comment(lib, "gdiplus.lib")
-
-
-static auto backSlashToForwardSlash(std::wstring_view path)
-{
-	std::wstring transformed;
-    transformed.reserve(path.size());
-	std::ranges::transform(path, std::back_inserter(transformed), [](wchar_t c)
-	{
-		return c == L'\\' ? L'/' : c;
-	});
-	return transformed;
-}
-
-static winrt::Windows::Foundation::Uri pathToUri(std::wstring_view path)
-{
-	return winrt::Windows::Foundation::Uri{
-		std::format(L"file:///{}", backSlashToForwardSlash(path))
-	};
-}
 
 namespace winrt::FastCopy::implementation
 {
@@ -88,7 +70,14 @@ namespace winrt::FastCopy::implementation
         winrt::Windows::Foundation::IInspectable const&,
         winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
     {
-        winrt::Windows::System::Launcher::LaunchUriAsync(pathToUri(m_viewModel.m_destination.native()));
+        ShellExecuteW(
+            nullptr,
+            L"open",
+            m_viewModel.m_destination.c_str(),
+            nullptr,
+            nullptr,
+            SW_SHOWNORMAL
+        );
     }
 
     void CopyDialogWindow::ShowGraphButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)

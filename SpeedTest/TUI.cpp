@@ -169,8 +169,8 @@ void TUI::runImpl()
     auto tab_toggle = Toggle(&tab_values, &tab_selected);
 
 
-    auto sourceDirInput = Button("SourceDir", [this] { m_tempSourceDir = FileOpenDialog::PickSingleFolder().GetDisplayName(); });
-    auto destDirInput = Button("DestDir", [this] { m_tempDestDir = FileOpenDialog::PickSingleFolder().GetDisplayName(); });
+    auto sourceDirInput = Button("SourceDir", [this] { m_tempSourceDir = FileOpenDialog::PickSingleFolder().GetDisplayName().get(); });
+    auto destDirInput = Button("DestDir", [this] { m_tempDestDir = FileOpenDialog::PickSingleFolder().GetDisplayName().get(); });
 
     auto tab_container = Tab(
         {

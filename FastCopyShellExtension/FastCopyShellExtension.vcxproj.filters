@@ -132,6 +132,9 @@
     <ClInclude Include="..\Public\FastCopyLauncher.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\Public\LongPath.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\Public\RecordFile.h">
       <Filter>Header Files</Filter>
     </ClInclude>

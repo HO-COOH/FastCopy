@@ -52,13 +52,13 @@ void BasicInteraction::generateFiles()
 #else
 			constexpr static auto RandomFileSize = 1024 * 1024 * 1024;
 #endif
-			test = std::make_unique<Random4KFiles>(RandomFileSize, source.GetDisplayName(), destination.GetDisplayName());
+			test = std::make_unique<Random4KFiles>(RandomFileSize, source.GetDisplayName().get(), destination.GetDisplayName().get());
 			test->Generate();
 			break;
 		}
 		case 2:
 		{
-			test = std::make_unique<BigFile>(1024 * 1024 * 1024 * 4ull, source.GetDisplayName(), destination.GetDisplayName());
+			test = std::make_unique<BigFile>(1024 * 1024 * 1024 * 4ull, source.GetDisplayName().get(), destination.GetDisplayName().get());
 			test->Generate();
 			m_forceSleep = true;
 			break;
