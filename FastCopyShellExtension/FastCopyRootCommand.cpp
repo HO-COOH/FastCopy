@@ -15,70 +15,94 @@ void FastCopyRootCommand::ensureSubCommands()
 	if (!m_subCommands.empty())
 		return;
 
-	m_subCommands.emplace_back(Microsoft::WRL::Make<FastCopySubCommand>(CopyOperation::Copy, m_site.Get()));
-	m_subCommands.emplace_back(Microsoft::WRL::Make<FastCopySubCommand>(CopyOperation::Move, m_site.Get()));
-	m_subCommands.emplace_back(Microsoft::WRL::Make<FastCopySubCommand>(CopyOperation::Paste, m_site.Get()));
-	m_subCommands.emplace_back(Microsoft::WRL::Make<FastCopySubCommand>(CopyOperation::Delete, m_site.Get()));
+	m_subCommands.emplace_back(winrt::make<FastCopySubCommand>(CopyOperation::Copy, m_site));
+	m_subCommands.emplace_back(winrt::make<FastCopySubCommand>(CopyOperation::Move, m_site));
+	m_subCommands.emplace_back(winrt::make<FastCopySubCommand>(CopyOperation::Paste, m_site));
+	m_subCommands.emplace_back(winrt::make<FastCopySubCommand>(CopyOperation::Delete, m_site));
 }
 
-HRESULT FastCopyRootCommand::SetSite(IUnknown* pUnkSite)
+STDMETHODIMP FastCopyRootCommand::SetSite(IUnknown* pUnkSite) noexcept
 {
-    m_site = pUnkSite;
+    m_site.copy_from(pUnkSite);
+    for (auto const& subCommand : m_subCommands)
+    {
+        if (auto const withSite = subCommand.try_as<IObjectWithSite>())
+            withSite->SetSite(pUnkSite);
+    }
     return S_OK;
 }
 
-HRESULT FastCopyRootCommand::GetSite(REFIID riid, void** ppvSite)
+STDMETHODIMP FastCopyRootCommand::GetSite(REFIID riid, void** ppvSite) noexcept
 {
-    // CopyTo would dereference the null pointer, so the no-site case is answered here.
-    *ppvSite = nullptr;
+	if (!ppvSite)
+		return E_POINTER;
+
+	*ppvSite = nullptr;
     if (!m_site)
         return E_FAIL;
 
-    return m_site.CopyTo(riid, ppvSite);
+    return m_site->QueryInterface(riid, ppvSite);
 }
 
-HRESULT FastCopyRootCommand::GetTitle(IShellItemArray*, PWSTR* name)
+STDMETHODIMP FastCopyRootCommand::GetTitle(IShellItemArray*, PWSTR* name) noexcept
 {
+	if (!name)
+		return E_POINTER;
+
 	return SHStrDup(PackageConfig::PackageName, name);
 }
 
-HRESULT FastCopyRootCommand::GetIcon(IShellItemArray*, PWSTR* icon)
+STDMETHODIMP FastCopyRootCommand::GetIcon(IShellItemArray*, PWSTR* icon) noexcept
 {
+	if (!icon)
+		return E_POINTER;
+
 	return SHStrDup(DllIconFormatter::GetForRootCommand().data(), icon);
 }
 
-HRESULT FastCopyRootCommand::GetToolTip(IShellItemArray*, PWSTR* infoTip)
+STDMETHODIMP FastCopyRootCommand::GetToolTip(IShellItemArray*, PWSTR* infoTip) noexcept
 {
-	*infoTip = {};
+	if (infoTip)
+		*infoTip = nullptr;
 	return E_NOTIMPL;
 }
 
-HRESULT FastCopyRootCommand::GetCanonicalName(GUID* guidCommandName)
+STDMETHODIMP FastCopyRootCommand::GetCanonicalName(GUID* guidCommandName) noexcept
 {
-	*guidCommandName = GUID_NULL; 
+	if (guidCommandName)
+		*guidCommandName = GUID_NULL; 
 	return E_NOTIMPL;
 }
 
-HRESULT FastCopyRootCommand::GetState(IShellItemArray* selection, BOOL okToBeSlow, EXPCMDSTATE* cmdState)
+STDMETHODIMP FastCopyRootCommand::GetState(IShellItemArray* selection, BOOL okToBeSlow, EXPCMDSTATE* cmdState) noexcept
 {
+	if (!cmdState)
+		return E_POINTER;
+
 	ensureSubCommands();
 	*cmdState = ECS_ENABLED;
 	return S_OK;
 }
 
-HRESULT FastCopyRootCommand::GetFlags(EXPCMDFLAGS* flags)
+STDMETHODIMP FastCopyRootCommand::GetFlags(EXPCMDFLAGS* flags) noexcept
 {
+	if (!flags)
+		return E_POINTER;
+
 	*flags = ECF_HASSUBCOMMANDS;
 	return S_OK;
 }
 
-HRESULT FastCopyRootCommand::Invoke(IShellItemArray* selection, IBindCtx*)
+STDMETHODIMP FastCopyRootCommand::Invoke(IShellItemArray* selection, IBindCtx*) noexcept
 {
 	return E_NOTIMPL;
 }
 
-HRESULT FastCopyRootCommand::EnumSubCommands(IEnumExplorerCommand** enumCommands)
+STDMETHODIMP FastCopyRootCommand::EnumSubCommands(IEnumExplorerCommand** enumCommands) noexcept
 {
+	if (!enumCommands)
+		return E_POINTER;
+
 	ensureSubCommands();
 	m_subCommandIter = m_subCommands.begin();
 
@@ -86,8 +110,11 @@ HRESULT FastCopyRootCommand::EnumSubCommands(IEnumExplorerCommand** enumCommands
 	return QueryInterface(IID_PPV_ARGS(enumCommands));
 }
 
-HRESULT FastCopyRootCommand::Next(ULONG numItemsToFetch, IExplorerCommand** pUICommand, ULONG* numItemsFetched)
+STDMETHODIMP FastCopyRootCommand::Next(ULONG numItemsToFetch, IExplorerCommand** pUICommand, ULONG* numItemsFetched) noexcept
 {
+	if (!pUICommand)
+		return E_POINTER;
+
 	ULONG fetched = 0;
 
 	for (
@@ -96,7 +123,7 @@ HRESULT FastCopyRootCommand::Next(ULONG numItemsToFetch, IExplorerCommand** pUIC
 		(this->m_subCommandIter != this->m_subCommands.cend());
 		++i)
 	{
-		m_subCommandIter->CopyTo(&pUICommand[i]);
+		(*m_subCommandIter)->QueryInterface(IID_PPV_ARGS(&pUICommand[i]));
 		++m_subCommandIter;
 		++fetched;
 	}
@@ -109,19 +136,20 @@ HRESULT FastCopyRootCommand::Next(ULONG numItemsToFetch, IExplorerCommand** pUIC
 	return (fetched == numItemsToFetch) ? S_OK : S_FALSE;
 }
 
-HRESULT FastCopyRootCommand::Skip(ULONG)
+STDMETHODIMP FastCopyRootCommand::Skip(ULONG) noexcept
 {
 	return E_NOTIMPL;
 }
 
-HRESULT FastCopyRootCommand::Reset()
+STDMETHODIMP FastCopyRootCommand::Reset() noexcept
 {
 	m_subCommandIter = m_subCommands.begin();
 	return S_OK;
 }
 
-HRESULT FastCopyRootCommand::Clone(IEnumExplorerCommand** ppenum)
+STDMETHODIMP FastCopyRootCommand::Clone(IEnumExplorerCommand** ppenum) noexcept
 {
-	*ppenum = nullptr;
+	if (ppenum)
+		*ppenum = nullptr;
 	return E_NOTIMPL;
 }

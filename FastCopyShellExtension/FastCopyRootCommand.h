@@ -1,21 +1,22 @@
 ﻿#pragma once
-#include <wrl/implements.h>
+#include <Unknwn.h>
+#include <winrt/base.h>
 #include <ShObjIdl_core.h>
 #include <boost/container/static_vector.hpp>
 
-class FastCopySubCommand;
-
 class __declspec(uuid("3282E233-C5D3-4533-9B25-44B8AAAFACFA")) FastCopyRootCommand :
-    public Microsoft::WRL::RuntimeClass
+    public winrt::implements
     <
-        Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
+        FastCopyRootCommand,
         IExplorerCommand,
         IEnumExplorerCommand,
-        IObjectWithSite
+        IObjectWithSite,
+        winrt::non_agile,
+        winrt::no_weak_ref
     >
 {
-    boost::container::static_vector<Microsoft::WRL::ComPtr<FastCopySubCommand>, 4> m_subCommands{};
-    Microsoft::WRL::ComPtr<IUnknown> m_site;
+    boost::container::static_vector<winrt::com_ptr<IExplorerCommand>, 4> m_subCommands{};
+    winrt::com_ptr<IUnknown> m_site;
 
     decltype(m_subCommands.begin()) m_subCommandIter;
 
@@ -24,25 +25,26 @@ public:
 
     FastCopyRootCommand() = default;
 
-    // IObjectWithSite
-    IFACEMETHODIMP SetSite(IUnknown* pUnkSite) override;
-    IFACEMETHODIMP GetSite(REFIID riid, void** ppvSite) override;
+#pragma region IObjectWithSite
+    STDMETHODIMP SetSite(IUnknown* pUnkSite) noexcept override;
+    STDMETHODIMP GetSite(REFIID riid, void** ppvSite) noexcept override;
+#pragma endregion
 
 #pragma region IExplorerCommand
-    HRESULT GetTitle(IShellItemArray* items, PWSTR* name) override;
-    HRESULT GetIcon(IShellItemArray* items, PWSTR* icon) override;
-    HRESULT GetToolTip(IShellItemArray* items, PWSTR* infoTip) override;
-    HRESULT GetCanonicalName(GUID* guidCommandName) override;
-    HRESULT GetState(IShellItemArray* selection, BOOL okToBeSlow, EXPCMDSTATE* cmdState) override;
-    HRESULT GetFlags(EXPCMDFLAGS* flags) override;
-    HRESULT Invoke(IShellItemArray* selection, IBindCtx*) override;
-    HRESULT EnumSubCommands(IEnumExplorerCommand** enumCommands) override;
+    STDMETHODIMP GetTitle(IShellItemArray* items, PWSTR* name) noexcept override;
+    STDMETHODIMP GetIcon(IShellItemArray* items, PWSTR* icon) noexcept override;
+    STDMETHODIMP GetToolTip(IShellItemArray* items, PWSTR* infoTip) noexcept override;
+    STDMETHODIMP GetCanonicalName(GUID* guidCommandName) noexcept override;
+    STDMETHODIMP GetState(IShellItemArray* selection, BOOL okToBeSlow, EXPCMDSTATE* cmdState) noexcept override;
+    STDMETHODIMP GetFlags(EXPCMDFLAGS* flags) noexcept override;
+    STDMETHODIMP Invoke(IShellItemArray* selection, IBindCtx*) noexcept override;
+    STDMETHODIMP EnumSubCommands(IEnumExplorerCommand** enumCommands) noexcept override;
 #pragma endregion
 
 #pragma region IEnumExplorerCommand
-    HRESULT Next(ULONG celt, IExplorerCommand** pUICommand, ULONG* pceltFetched) override;
-    HRESULT Skip(ULONG) override;
-    HRESULT Reset() override;
-    HRESULT Clone(IEnumExplorerCommand** ppenum) override;
+    STDMETHODIMP Next(ULONG celt, IExplorerCommand** pUICommand, ULONG* pceltFetched) noexcept override;
+    STDMETHODIMP Skip(ULONG) noexcept override;
+    STDMETHODIMP Reset() noexcept override;
+    STDMETHODIMP Clone(IEnumExplorerCommand** ppenum) noexcept override;
 #pragma endregion
 };
