@@ -8,17 +8,12 @@ class SpeedGraphData
 
 	winrt::Microsoft::UI::Xaml::Media::PointCollection m_points{ nullptr };
 	winrt::Windows::Foundation::Size m_graphSize{};
-	uint64_t m_total{};
 	uint64_t m_currentMax = InitialMax;
+	uint32_t m_pointCount{};
 	float m_lastX{}; //optimization when the last added points overlapped to the same pixel as the current point
 	double m_currentPercent{};
 
-	constexpr float getX(uint64_t progressBytes)
-	{
-		return m_graphSize.Width * (static_cast<float>(progressBytes) / m_total);
-	}
-
-	constexpr float getY(uint64_t speed)
+	constexpr float getY(uint64_t speed) const noexcept
 	{
 		return m_graphSize.Height * (1.0f - static_cast<float>(speed) / InitialMax);
 	}
@@ -28,6 +23,7 @@ public:
 	{
 		bool scaleChanged = false;
 		bool needAnimation = false;
+		float lastY = 0.f;
 	};
 
 	[[nodiscard]] SetSpeedResult SetSpeed(double percent, uint64_t speed);
@@ -47,10 +43,5 @@ public:
 	constexpr void NewSize(winrt::Windows::Foundation::Size size)
 	{
 		m_graphSize = size;
-	}
-
-	[[nodiscard]] winrt::Windows::Foundation::Point GetLastPoint() const
-	{
-		return m_points.GetAt(m_points.Size() - 2);
 	}
 };

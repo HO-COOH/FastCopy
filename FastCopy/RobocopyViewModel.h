@@ -26,7 +26,8 @@ namespace winrt::FastCopy::implementation
             winrt::Windows::Foundation::Collections::IObservableVector<winrt::Windows::Foundation::IInspectable>,
             winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable>,
             winrt::Windows::Foundation::Collections::IVectorView<winrt::Windows::Foundation::IInspectable>,
-            winrt::Windows::Foundation::Collections::IIterable<winrt::Windows::Foundation::IInspectable>>,
+            winrt::Windows::Foundation::Collections::IIterable<winrt::Windows::Foundation::IInspectable>
+        >,
         ObservableVectorBase<winrt::FastCopy::FileCompareViewModel, winrt::com_ptr<FileCompareViewModel>>
     {
     };

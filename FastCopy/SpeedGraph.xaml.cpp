@@ -52,7 +52,7 @@ namespace winrt::FastCopy::implementation
 
     void SpeedGraph::setSpeed(double percent, uint64_t speed)
     {
-		auto const [scaleChanged, needAnimation] = m_graphData.SetSpeed(percent, speed);
+		auto const [scaleChanged, needAnimation, lastY] = m_graphData.SetSpeed(percent, speed);
         
         if (scaleChanged)
             resizeGraphPoint();
@@ -60,15 +60,14 @@ namespace winrt::FastCopy::implementation
         if (needAnimation)
         {
             AverageSpeedText().Text(ReadableUnitConverter::Speed::ToString<wchar_t>(speed).data());
-            makeAnimation();
-        }
+            makeAnimation(lastY);
 
-        if (!m_hasData)
-        {
-            GraphGrid().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-            SpeedGraphNoDataAvailableText().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-            //m_graphData.NewSize(ActualSize());
-            m_hasData = true;
+            if (!m_hasData)
+            {
+                GraphGrid().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                SpeedGraphNoDataAvailableText().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                m_hasData = true;
+            }
         }
     }
     void SpeedGraph::resizeGraphPoint()
@@ -77,10 +76,9 @@ namespace winrt::FastCopy::implementation
         ScaleDown().Begin();
     }
 
-    void SpeedGraph::makeAnimation()
+    void SpeedGraph::makeAnimation(float lastY)
     {
-        auto const p = m_graphData.GetLastPoint();
-        auto const y = m_graphData.Height() - ((m_graphData.Height() - p.Y) * m_graphData.GetRatio());
+        auto const y = m_graphData.Height() - ((m_graphData.Height() - lastY) * m_graphData.GetRatio());
         LineTranslateAnimation().To(y);
         TextTranslateAnimation().To(y);
         SpeedLineAndTextAnimation().Begin();

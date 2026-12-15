@@ -1,7 +1,6 @@
 //// dllmain.cpp : Defines the entry point for the DLL application.
 #include "FastCopyClassFactory.h"
 #include "FastCopyRootCommand.h"
-#include <wil/cppwinrt.h>
 #pragma comment(lib,"runtimeobject")
 #pragma comment(lib, "Shlwapi.lib")
 

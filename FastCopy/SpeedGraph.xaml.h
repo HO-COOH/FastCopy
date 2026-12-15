@@ -44,7 +44,7 @@ namespace winrt::FastCopy::implementation
         /**
          * @brief Make animation when the scale is changed
          */
-        void makeAnimation();
+        void makeAnimation(float lastY);
 
         constexpr static auto BackgroundCircleDistance = 6;
     public:
