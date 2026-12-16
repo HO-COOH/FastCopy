@@ -5,7 +5,6 @@
 #include "ProcessIOUpdater.h"
 #include <chrono>
 #include "RobocopyArgs.h"
-#include "RobocopyJobFile.h"
 #include "TaskFile.h"
 #include <wil/coroutine.h>
 #include <atomic>

@@ -486,7 +486,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClCompile Include="RobocopyInjectDll.cpp" />
     <ClCompile Include="RobocopyJobFile.cpp" />
     <ClCompile Include="RobocopyProcess.cpp" />
-    <ClCompile Include="RobocopyProcessStatus.cpp" />
     <ClCompile Include="RobocopyViewModel.cpp">
       <DependentUpon>RobocopyViewModel.idl</DependentUpon>
       <SubType>Code</SubType>
@@ -664,11 +663,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ProjectCapability Include="Msix" />
   </ItemGroup>
   <ItemGroup>
-    <CopyFileToFolders Include="..\vcpkg_installed\x64-windows\x64-windows\bin\abseil_dll.dll">
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Package|x64'">false</ExcludedFromBuild>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
-      <FileType>Document</FileType>
-    </CopyFileToFolders>
     <CopyFileToFolders Include="..\vcpkg_installed\x64-windows\x64-windows\bin\boost_filesystem-vc145-mt-x64-1_90.dll">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Package|x64'">false</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>

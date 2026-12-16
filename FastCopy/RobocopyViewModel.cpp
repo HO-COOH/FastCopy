@@ -11,6 +11,7 @@
 #include "ReadableUnitConverter.h"
 #include "Global.h"
 #include "RobocopyArgs.h"
+#include "RobocopyJobFile.h"
 #include "RobocopyProcess.h"
 #include "RobocopyProcessStatus.h"
 #include "Notification.h"
@@ -474,10 +475,6 @@ namespace winrt::FastCopy::implementation
 						updateCurrentSource(newFile.name);
 						status.m_currentFile = std::move(newFile);
 
-#if (defined DEBUG) || (defined _DEBUG)
-						status.DebugSize();
-#endif
-
 						if (hasPreviousFile)
 						{
 							++status.m_finishedFiles;
@@ -533,8 +530,6 @@ namespace winrt::FastCopy::implementation
 					/*onExistingDir*/
 					[](RobocopyProcessStatus& status, ExistingDir&& existingDir)
 					{
-						status.m_currentDir.count = existingDir.count;
-
 						std::filesystem::path currentSubfolderPath = Utf8ToPath(existingDir.path);
 						std::error_code relEc;
 						std::filesystem::path relativePath = std::filesystem::relative(
@@ -551,8 +546,6 @@ namespace winrt::FastCopy::implementation
 					/*onProcessExit*/
 					[this](RobocopyProcessStatus& status, RobocopyProcess::Exit)
 					{
-						status.m_jobFile.reset();
-
 						if (status.m_currentFile)
 						{
 							++status.m_finishedFiles;

@@ -119,9 +119,6 @@
     <ClCompile Include="DebugLogger.cpp">
       <Filter>Utils\Debug</Filter>
     </ClCompile>
-    <ClCompile Include="RobocopyProcessStatus.cpp">
-      <Filter>ViewModel\Robocopy</Filter>
-    </ClCompile>
     <ClCompile Include="ProcessIoCounter.cpp">
       <Filter>Utils\ProcessIO</Filter>
     </ClCompile>
@@ -663,9 +660,6 @@
       <Filter>dlls</Filter>
     </CopyFileToFolders>
     <CopyFileToFolders Include="..\vcpkg_installed\x64-windows\x64-windows\bin\boost_filesystem-vc145-mt-x64-1_90.dll">
-      <Filter>dlls</Filter>
-    </CopyFileToFolders>
-    <CopyFileToFolders Include="..\vcpkg_installed\x64-windows\x64-windows\bin\abseil_dll.dll">
       <Filter>dlls</Filter>
     </CopyFileToFolders>
   </ItemGroup>

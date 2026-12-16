@@ -8,13 +8,16 @@ class RobocopyJobFile
 {
 	std::filesystem::path m_path;
 public:
+	RobocopyJobFile() = default;
 	explicit RobocopyJobFile(std::span<std::wstring const> includeFiles);
 	~RobocopyJobFile();
 
 	RobocopyJobFile(RobocopyJobFile const&) = delete;
-	RobocopyJobFile(RobocopyJobFile&&) noexcept = delete;
+	RobocopyJobFile(RobocopyJobFile&&) noexcept = default;
 	RobocopyJobFile& operator=(RobocopyJobFile const&) = delete;
-	RobocopyJobFile& operator=(RobocopyJobFile&&) noexcept = delete;
+	RobocopyJobFile& operator=(RobocopyJobFile&& other) noexcept;
+
+	void RemoveFile() noexcept;
 
 	[[nodiscard]] std::wstring_view PathView() const noexcept;
 

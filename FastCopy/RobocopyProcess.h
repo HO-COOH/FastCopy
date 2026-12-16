@@ -35,6 +35,7 @@
 #include "ExtraFile.h"
 #include "Error.h"
 #include "RobocopyExitCodes.h"
+#include "RobocopyJobFile.h"
 #include "JobObject.h"
 #include "MatchLineBreak.hpp"
 #include "../Public/RobocopyInjectionHandshake.h"
@@ -146,7 +147,7 @@ private:
 		}
 	}
 
-	boost::asio::awaitable<void> monitorOutput(auto callbacks)
+	boost::asio::awaitable<void> monitorOutput(auto callbacks, RobocopyJobFile jobFile)
 	{
 		bool injectionVerified = false;
 		bool injectionReported = false;
@@ -224,6 +225,7 @@ private:
 
 		std::error_code waitEc;
 		m_child.wait(waitEc);
+		jobFile.RemoveFile();
 
 		if (!injectionReported)
 		{
@@ -245,11 +247,15 @@ public:
 	static JobObject& JobObjectInstance();
 
 	template<typename Callbacks>
-	RobocopyProcess(RobocopyArgsBuilder const& builder, Callbacks&& callbacks) : RobocopyProcess{ builder }
+	RobocopyProcess(
+		RobocopyArgsBuilder const& builder,
+		RobocopyJobFile&& jobFile,
+		Callbacks&& callbacks
+	) : RobocopyProcess{ builder }
 	{
 		boost::asio::co_spawn(
 			ioContext(),
-			monitorOutput(std::forward<Callbacks>(callbacks)),
+			monitorOutput(std::forward<Callbacks>(callbacks), std::move(jobFile)),
 			boost::asio::detached
 		);
 	}

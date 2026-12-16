@@ -55,14 +55,16 @@ public:
 
 		try
 		{
+			RobocopyJobFile jobFile;
 			if (!item.filesInJob.empty())
 			{
-				auto& jobFile = status.m_jobFile.emplace(item.filesInJob);
+				jobFile = RobocopyJobFile{ item.filesInJob };
 				item.args.JOB(jobFile.PathView());
 			}
 
 			auto& proc = status.m_process.emplace(
 				item.args,
+				std::move(jobFile),
 				[&status, callbacks = std::forward<Callbacks>(callbacks)]<typename Event>(Event&& event) mutable
 				{
 					callbacks(status, std::forward<Event>(event));
@@ -73,7 +75,6 @@ public:
 		catch (...)
 		{
 			status.m_hasError = true;
-			status.m_jobFile.reset();
 			(void)OnProcessFinished();
 			throw;
 		}

@@ -5,6 +5,7 @@
 #include <chrono>
 #include <format>
 #include <numeric>
+#include <utility>
 #include <wil/resource.h>
 
 static std::filesystem::path const& GetJobFolder()
@@ -42,36 +43,36 @@ static std::filesystem::path MakeUniqueJobFilePath()
 	return GetJobFolder() / std::format(L"job_{}_{}_{}.rcj", pid, ticks, id);
 }
 
-static void appendUtf8(std::string& dest, std::wstring_view wide)
+static void appendUtf8Line(std::string& dest, std::wstring_view wide)
 {
-	if (wide.empty())
-		return;
-
-	auto const utf8Len = WideCharToMultiByte(
-		CP_UTF8,
-		0,
-		wide.data(),
-		static_cast<int>(wide.size()),
-		nullptr,
-		0,
-		nullptr,
-		nullptr
-	);
-	if (utf8Len <= 0)
-		return;
+	constexpr auto maxCodePointBytes = 3;
 
 	auto const oldSize = dest.size();
-	dest.resize(oldSize + utf8Len);
-	WideCharToMultiByte(
-		CP_UTF8,
-		0,
-		wide.data(),
-		static_cast<int>(wide.size()),
-		dest.data() + oldSize,
-		utf8Len,
-		nullptr,
-		nullptr
-	);
+	auto const newSize = oldSize * maxCodePointBytes + 3; //plus an extra \t \r \n
+
+	dest.resize_and_overwrite(oldSize + wide.size() * 3 + 3, [oldSize, wide](char* buf, size_t maxSize) noexcept
+	{
+		char* out = buf + oldSize;
+		*out++ = '\t';
+		if (!wide.empty())
+		{
+			auto const written = WideCharToMultiByte(
+				CP_UTF8,
+				0,
+				wide.data(),
+				static_cast<int>(wide.size()),
+				out,
+				static_cast<int>(maxSize - oldSize - 3),
+				nullptr,
+				nullptr
+			);
+			if (written > 0)
+				out += written;
+		}
+		*out++ = '\r';
+		*out++ = '\n';
+		return static_cast<size_t>(out - buf);
+	});
 }
 
 RobocopyJobFile::RobocopyJobFile(std::span<std::wstring const> includeFiles) :
@@ -91,9 +92,7 @@ RobocopyJobFile::RobocopyJobFile(std::span<std::wstring const> includeFiles) :
 
 	for (auto const& file : includeFiles)
 	{
-		content += '\t';
-		appendUtf8(content, file);
-		content += "\r\n";
+		appendUtf8Line(content, file);
 	}
 
 	
@@ -118,10 +117,29 @@ RobocopyJobFile::RobocopyJobFile(std::span<std::wstring const> includeFiles) :
 	) && written == content.size());
 }
 
-RobocopyJobFile::~RobocopyJobFile()
+void RobocopyJobFile::RemoveFile() noexcept
 {
+	if (m_path.empty())
+		return;
+
 	std::error_code ec;
 	std::filesystem::remove(m_path, ec);
+	m_path.clear();
+}
+
+RobocopyJobFile::~RobocopyJobFile()
+{
+	RemoveFile();
+}
+
+RobocopyJobFile& RobocopyJobFile::operator=(RobocopyJobFile&& other) noexcept
+{
+	if (this != &other)
+	{
+		RemoveFile();
+		m_path = std::move(other.m_path);
+	}
+	return *this;
 }
 
 std::wstring_view RobocopyJobFile::PathView() const noexcept
