@@ -3,6 +3,6 @@ namespace FastCopy
     [default_interface]
     runtimeclass ConfirmDeleteMultipleItemsWindow : Microsoft.UI.Xaml.Window
     {
-        String ItemCountText{ get; };
+        Int32 ItemCount{ get; };
     }
 }

@@ -39,7 +39,7 @@
             FontWeight="SemiBold"
             TextWrapping="Wrap">
             <Run x:Uid="ConfirmDeleteMultipleItemsRun1" />
-            <Run Text="{x:Bind ItemCountText}" />
+            <Run Text="{x:Bind ItemCount}" />
             <Run x:Uid="ConfirmDeleteMultipleItemsRun2" />
         </TextBlock>
 

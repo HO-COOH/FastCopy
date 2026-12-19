@@ -6,7 +6,5 @@ namespace FastCopy
     runtimeclass SettingsWindow : WinUI3Package.WindowEx
     {
         FastCopy.SettingsViewModel ViewModel{ get; };
-        
-        static String VersionString{ get; };
     }
 }

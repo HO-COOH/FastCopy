@@ -3,20 +3,12 @@
 #if __has_include("ConfirmDeleteMultipleItemsWindow.g.cpp")
 #include "ConfirmDeleteMultipleItemsWindow.g.cpp"
 #endif
-
-#include "ResourceHelper.h"
 #include "RobocopyViewModel.h"
 
 namespace winrt::FastCopy::implementation
 {
-    ConfirmDeleteMultipleItemsWindow::ConfirmDeleteMultipleItemsWindow(RobocopyViewModel& viewModel)
+    ConfirmDeleteMultipleItemsWindow::ConfirmDeleteMultipleItemsWindow(RobocopyViewModel& viewModel) :
+        m_itemCount{ static_cast<int>(viewModel.m_recordFile.GetItemCount()) }
     {
-        auto& taskFile = viewModel.m_recordFile;
-        m_itemCountText = winrt::to_hstring(taskFile.GetItemCount());
-    }
-
-    winrt::hstring ConfirmDeleteMultipleItemsWindow::ItemCountText()
-    {
-        return m_itemCountText;
     }
 }

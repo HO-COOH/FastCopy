@@ -11,10 +11,13 @@ namespace winrt::FastCopy::implementation
     {
         ConfirmDeleteMultipleItemsWindow(RobocopyViewModel& viewModel);
 
-        winrt::hstring ItemCountText();
-        
+        constexpr int ItemCount() const noexcept
+        {
+            return m_itemCount;
+        }
+
         constexpr static winrt::Windows::Graphics::SizeInt32 Size{ 545, 152 };
     private:
-        winrt::hstring m_itemCountText;
+        int m_itemCount;
     };
 }

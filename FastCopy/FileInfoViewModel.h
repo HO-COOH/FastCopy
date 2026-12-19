@@ -12,16 +12,16 @@ namespace winrt::FastCopy::implementation
     {
         FileInfoViewModel(std::wstring_view path, bool isSource, RobocopyViewModel& robocopyViewModel);
 
-        winrt::hstring Path() { return m_path; }
+        winrt::hstring Path();
         winrt::hstring Filename();
 
         winrt::hstring Description();
 
+        void Selected(bool value);
         constexpr bool Selected() const noexcept 
         { 
             return m_selected; 
         }
-        void Selected(bool value);
 
         winrt::Microsoft::UI::Xaml::Media::ImageSource Bitmap();
 

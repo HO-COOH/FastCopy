@@ -14,10 +14,9 @@
 
 namespace winrt::FastCopy::implementation
 {
-    ConfirmDeleteFileWindow::ConfirmDeleteFileWindow(RobocopyViewModel& viewModel)
+    ConfirmDeleteFileWindow::ConfirmDeleteFileWindow(RobocopyViewModel& viewModel) :
+        m_fileInfo{winrt::make_self<FileInfoViewModel>(viewModel.m_recordFile.GetItemPath(0), false, viewModel)}
     {
-        auto& taskFile = viewModel.m_recordFile;
-        m_fileInfo = winrt::make_self<FileInfoViewModel>(taskFile.GetItemPath(0), false, viewModel);
     }
 
     ConfirmDeleteFileWindow::~ConfirmDeleteFileWindow() = default;

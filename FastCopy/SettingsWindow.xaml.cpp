@@ -44,11 +44,5 @@ namespace winrt::FastCopy::implementation
     {
         TitleBarTextBlock().Opacity(args.WindowActivationState() == winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated ? 0.5f : 1.0f);
     }
-
-    winrt::hstring SettingsWindow::VersionString()
-    {
-        auto const [major, minor, build, _] = winrt::Windows::ApplicationModel::Package::Current().Id().Version();
-        return winrt::hstring{ std::format(L"{}.{}.{}", major, minor, build) };
-    }
 }
 

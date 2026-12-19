@@ -27,7 +27,12 @@ namespace winrt::FastCopy::implementation
 	{
 	}
 
-    winrt::hstring FileInfoViewModel::Filename()
+	winrt::hstring FileInfoViewModel::Path()
+	{
+		return m_path;
+	}
+
+	winrt::hstring FileInfoViewModel::Filename()
     {
 		return std::filesystem::path{ m_path.data()}.filename().wstring().data();
     }

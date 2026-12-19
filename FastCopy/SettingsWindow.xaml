@@ -370,10 +370,12 @@
                 </TextBlock>
 
                 <TextBlock
+                    xmlns:applicationModel="using:Windows.ApplicationModel"
                     VerticalAlignment="Bottom"
+                    xml:space="preserve"
                     FontSize="10"
-                    Opacity="0.7"
-                    Text="{x:Bind local:SettingsWindow.VersionString}" />
+                    Opacity="0.7">
+                    <Run Text="{x:Bind applicationModel:Package.Current.Id.Version.Major}" />.<Run Text="{x:Bind applicationModel:Package.Current.Id.Version.Minor}" />.<Run Text="{x:Bind applicationModel:Package.Current.Id.Version.Build}" /></TextBlock>
             </StackPanel>
 
         </Grid>
