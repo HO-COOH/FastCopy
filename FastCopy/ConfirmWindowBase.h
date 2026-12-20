@@ -24,13 +24,10 @@ struct ConfirmWindowBase
 
 	ConfirmWindowBase()
 	{
-		auto self = static_cast<Derived*>(this);
-		self->InitializeComponent();
-		self->RecycleBinIcon().Source(::RecycleBinIcon{});
-		auto const hwnd = GetHwnd(*self);
-		SetWindowLongPtr(hwnd, GWL_STYLE, GetWindowLongPtr(hwnd, GWL_STYLE) /*& ~WS_THICKFRAME*/ & ~WS_MAXIMIZEBOX & ~WS_MINIMIZEBOX);
-		SetWindowLongPtr(hwnd, GWL_EXSTYLE, GetWindowLongPtr(hwnd, GWL_EXSTYLE) | WS_EX_DLGMODALFRAME);
-		CenterWindow(hwnd, Derived::Size);
+		auto& self = *static_cast<Derived*>(this);
+		self.InitializeComponent();
+		self.RecycleBinIcon().Source(::RecycleBinIcon{});
+		CenterWindow(reinterpret_cast<HWND>(self.Hwnd()), Derived::Size);
 		Settings{}.Set(Settings::IsFirstConfirm, false);
 	}
 

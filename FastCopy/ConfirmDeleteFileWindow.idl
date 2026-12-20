@@ -3,7 +3,7 @@ import "FileInfoViewModel.idl";
 namespace FastCopy
 {
     [default_interface]
-    runtimeclass ConfirmDeleteFileWindow : Microsoft.UI.Xaml.Window
+    runtimeclass ConfirmDeleteFileWindow : WinUI3Package.WindowEx
     {
         String FilePath{ get; };
 

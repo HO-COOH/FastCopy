@@ -1,7 +1,7 @@
 namespace FastCopy
 {
     [default_interface]
-    runtimeclass ConfirmDeleteFolderWindow : Microsoft.UI.Xaml.Window
+    runtimeclass ConfirmDeleteFolderWindow : WinUI3Package.WindowEx
     {
         String FolderName{ get; };
         String FolderPath{ get; };

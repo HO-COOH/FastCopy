@@ -321,7 +321,7 @@
   <data name="ConfirmDeleteFolderTitleTextBlock.Text" xml:space="preserve">
     <value>Are you sure you want to delete this folder?</value>
   </data>
-  <data name="ConfirmDeleteFolderWindowTitle" xml:space="preserve">
+  <data name="ConfirmDeleteFolderWindowTitleText.Text" xml:space="preserve">
     <value>Delete Folder</value>
   </data>
   <data name="ConfirmDeleteMultipleItemsWindowTitle" xml:space="preserve">
@@ -338,5 +338,14 @@
   </data>
   <data name="CopyFailedNotificationFormatString" xml:space="preserve">
     <value>Some files failed to copy to {}</value>
+  </data>
+  <data name="ConfirmDeleteFileWindowTitleText.Text" xml:space="preserve">
+    <value>Delete File</value>
+  </data>
+  <data name="ConfirmDeleteFolderWindowTitle" xml:space="preserve">
+    <value>Delete Folder</value>
+  </data>
+  <data name="ConfirmDeleteMultipleItemsWindowTitleText.Text" xml:space="preserve">
+    <value>Delete Multiple Items</value>
   </data>
 </root>

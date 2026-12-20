@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<Window
+<essential:WindowEx
     x:Class="FastCopy.ConfirmDeleteFolderWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -9,31 +9,67 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Uid="ConfirmDeleteFolderWindow"
     Title="{essential:StringResource Name=ConfirmDeleteFolderWindowTitle}"
+    Style="{StaticResource ConfirmDeleteWindowStyle}"
     mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <essential:MicaBackdropWithFallback>
-            <essential:MicaBackdropWithFallback.Fallback>
-                <DesktopAcrylicBackdrop />
-            </essential:MicaBackdropWithFallback.Fallback>
-        </essential:MicaBackdropWithFallback>
-    </Window.SystemBackdrop>
-
     <Grid>
-        <Grid.Resources>
-            <essential:NonMaximizableWindowWorkaround
-                x:Name="NonMaximizableWorkaround"
-                IsMaximizable="False"
-                Window="{x:Bind}" />
-        </Grid.Resources>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <Image x:Name="RecycleBinIcon" Style="{StaticResource RecycleBinIconStyle}" />
+        <essential:ModernWindowCaptionButtonToolTip Window="{x:Bind Window}" />
+        <essential:WindowCaptionButtonThemeWorkaround Window="{x:Bind Window}" />
 
-        <Grid Grid.Column="1" Style="{StaticResource ConfirmDeleteWindowContentGridStyle}">
+        <Grid
+            Grid.ColumnSpan="2"
+            Height="32"
+            VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftPaddingColumn" Width="10" />
+                <ColumnDefinition x:Name="IconColumn" Width="Auto" />
+                <ColumnDefinition x:Name="TitleColumn" Width="Auto" />
+                <ColumnDefinition x:Name="LeftDragColumn" Width="*" />
+                <ColumnDefinition
+                    x:Name="RightDragColumn"
+                    Width="*"
+                    MinWidth="32" />
+            </Grid.ColumnDefinitions>
+            <Image
+                Grid.Column="1"
+                Width="16"
+                Height="16"
+                Margin="8,0,16,0"
+                Source="{ThemeResource DeleteTitleBarIcon}" />
+            <StackPanel
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="12">
+                <TextBlock
+                    x:Uid="ConfirmDeleteFolderWindowTitleText"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextBlockStyle}">
+                    <TextBlock.OpacityTransition>
+                        <ScalarTransition />
+                    </TextBlock.OpacityTransition>
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <Image
+            x:Name="RecycleBinIcon"
+            Grid.Row="1"
+            Style="{StaticResource RecycleBinIconStyle}" />
+
+        <Grid
+            Grid.Row="1"
+            Grid.Column="1"
+            Style="{StaticResource ConfirmDeleteWindowContentGridStyle}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -64,9 +100,8 @@
                         Text="{x:Bind FolderName}"
                         TextWrapping="Wrap" />
 
-                    <TextBlock>
-                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" />
-                        :<Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(DateCreated)}" />
+                    <TextBlock xml:space="preserve">
+                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" />: <Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(DateCreated)}" />
                     </TextBlock>
                 </StackPanel>
 
@@ -92,4 +127,4 @@
         </Grid>
     </Grid>
 
-</Window>
+</essential:WindowEx>

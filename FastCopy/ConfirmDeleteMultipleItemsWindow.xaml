@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<Window
+<essential:WindowEx
     x:Class="FastCopy.ConfirmDeleteMultipleItemsWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -9,57 +9,94 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Uid="ConfirmDeleteMultipleItemsWindow"
     Title="{essential:StringResource Name=ConfirmDeleteMultipleItemsWindowTitle}"
+    Style="{StaticResource ConfirmDeleteWindowStyle}"
     mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <essential:MicaBackdropWithFallback>
-            <essential:MicaBackdropWithFallback.Fallback>
-                <DesktopAcrylicBackdrop />
-            </essential:MicaBackdropWithFallback.Fallback>
-        </essential:MicaBackdropWithFallback>
-    </Window.SystemBackdrop>
 
-    <Grid Style="{StaticResource ConfirmDeleteWindowContentGridStyle}">
-        <Grid.Resources>
-            <essential:NonMaximizableWindowWorkaround
-                x:Name="NonMaximizableWorkaround"
-                IsMaximizable="False"
-                Window="{x:Bind}" />
-        </Grid.Resources>
+    <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="32" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <Image x:Name="RecycleBinIcon" Style="{StaticResource RecycleBinIconStyle}" />
+        <essential:ModernWindowCaptionButtonToolTip Window="{x:Bind Window}" />
+        <essential:WindowCaptionButtonThemeWorkaround Window="{x:Bind Window}" />
 
-        <TextBlock
-            Grid.Column="1"
-            FontSize="16"
-            FontWeight="SemiBold"
-            TextWrapping="Wrap">
-            <Run x:Uid="ConfirmDeleteMultipleItemsRun1" />
-            <Run Text="{x:Bind ItemCount}" />
-            <Run x:Uid="ConfirmDeleteMultipleItemsRun2" />
-        </TextBlock>
-
-        <StackPanel
+        <Grid
             Grid.ColumnSpan="2"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Bottom"
-            Orientation="Horizontal"
-            Spacing="8">
-            <Button
-                x:Name="YesButton"
-                x:Uid="YesButton"
-                MinWidth="80"
-                Click="YesButton_Click"
-                Style="{StaticResource AccentButtonStyle}" />
-            <Button
-                x:Name="NoButton"
-                x:Uid="NoButton"
-                MinWidth="80"
-                Click="NoButton_Click" />
-        </StackPanel>
+            Height="32"
+            VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftPaddingColumn" Width="10" />
+                <ColumnDefinition x:Name="IconColumn" Width="Auto" />
+                <ColumnDefinition x:Name="TitleColumn" Width="Auto" />
+                <ColumnDefinition x:Name="LeftDragColumn" Width="*" />
+                <ColumnDefinition
+                    x:Name="RightDragColumn"
+                    Width="*"
+                    MinWidth="32" />
+            </Grid.ColumnDefinitions>
+            <Image
+                Grid.Column="1"
+                Width="16"
+                Height="16"
+                Margin="8,0,16,0"
+                Source="{ThemeResource DeleteTitleBarIcon}" />
+            <StackPanel
+                Grid.Column="2"
+                VerticalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="12">
+                <TextBlock
+                    x:Uid="ConfirmDeleteMultipleItemsWindowTitleText"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource CaptionTextBlockStyle}">
+                    <TextBlock.OpacityTransition>
+                        <ScalarTransition />
+                    </TextBlock.OpacityTransition>
+                </TextBlock>
+            </StackPanel>
+        </Grid>
+
+        <Image
+            x:Name="RecycleBinIcon"
+            Grid.Row="1"
+            Style="{StaticResource RecycleBinIconStyle}" />
+
+        <Grid
+            Grid.Row="1"
+            Grid.Column="1"
+            Style="{StaticResource ConfirmDeleteWindowContentGridStyle}">
+            <TextBlock
+                FontSize="16"
+                FontWeight="SemiBold"
+                TextWrapping="Wrap">
+                <Run x:Uid="ConfirmDeleteMultipleItemsRun1" />
+                <Run Text="{x:Bind ItemCount}" />
+                <Run x:Uid="ConfirmDeleteMultipleItemsRun2" />
+            </TextBlock>
+
+            <StackPanel
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    x:Name="YesButton"
+                    x:Uid="YesButton"
+                    MinWidth="80"
+                    Click="YesButton_Click"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <Button
+                    x:Name="NoButton"
+                    x:Uid="NoButton"
+                    MinWidth="80"
+                    Click="NoButton_Click" />
+            </StackPanel>
+        </Grid>
     </Grid>
-</Window>
+</essential:WindowEx>

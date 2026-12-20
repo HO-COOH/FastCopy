@@ -321,7 +321,7 @@
   <data name="ConfirmDeleteFolderTitleTextBlock.Text" xml:space="preserve">
     <value>确认要删除这个文件夹吗？</value>
   </data>
-  <data name="ConfirmDeleteFolderWindowTitle" xml:space="preserve">
+  <data name="ConfirmDeleteFolderWindowTitleText.Text" xml:space="preserve">
     <value>删除文件夹</value>
   </data>
   <data name="ConfirmDeleteMultipleItemsWindowTitle" xml:space="preserve">
@@ -338,5 +338,14 @@
   </data>
   <data name="CopyFailedNotificationFormatString" xml:space="preserve">
     <value>复制到{}部分失败</value>
+  </data>
+  <data name="ConfirmDeleteFileWindowTitleText.Text" xml:space="preserve">
+    <value>删除文件</value>
+  </data>
+  <data name="ConfirmDeleteFolderWindowTitle" xml:space="preserve">
+    <value>删除文件夹</value>
+  </data>
+  <data name="ConfirmDeleteMultipleItemsWindowTitleText.Text" xml:space="preserve">
+    <value>删除多个文件/文件夹</value>
   </data>
 </root>

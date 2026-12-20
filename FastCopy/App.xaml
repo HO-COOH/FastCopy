@@ -5,6 +5,7 @@
     x:Class="FastCopy.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:essential="using:WinUI3Package"
     xmlns:local="using:FastCopy">
     <Application.Resources>
         <ResourceDictionary>
@@ -13,6 +14,15 @@
                 <!--  Other merged dictionaries here  -->
             </ResourceDictionary.MergedDictionaries>
             <!--  Other app resources here  -->
+
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Default">
+                    <BitmapImage x:Key="DeleteTitleBarIcon" UriSource="ms-appx:///Assets/delete light.png" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <BitmapImage x:Key="DeleteTitleBarIcon" UriSource="ms-appx:///Assets/delete dark.png" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
 
             <Style x:Key="RecycleBinIconStyle" TargetType="Image">
                 <Setter Property="Width" Value="48" />
@@ -24,6 +34,22 @@
             <Style x:Key="ConfirmDeleteWindowContentGridStyle" TargetType="Grid">
                 <Setter Property="Margin" Value="12" />
                 <Setter Property="RowSpacing" Value="12" />
+            </Style>
+
+            <Style x:Key="ConfirmDeleteWindowStyle" TargetType="essential:WindowEx">
+                <Setter Property="IsMaximizable" Value="False" />
+                <Setter Property="IsMinimizable" Value="False" />
+                <Setter Property="IsResizable" Value="False" />
+                <Setter Property="ExtendsContentIntoTitleBar" Value="True" />
+                <Setter Property="SystemBackdrop">
+                    <Setter.Value>
+                        <essential:MicaBackdropWithFallback>
+                            <essential:MicaBackdropWithFallback.Fallback>
+                                <DesktopAcrylicBackdrop />
+                            </essential:MicaBackdropWithFallback.Fallback>
+                        </essential:MicaBackdropWithFallback>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

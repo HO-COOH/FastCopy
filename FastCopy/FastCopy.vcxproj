@@ -600,6 +600,8 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <Image Include="Assets\BadgeLogo.scale-150.png" />
     <Image Include="Assets\BadgeLogo.scale-200.png" />
     <Image Include="Assets\BadgeLogo.scale-400.png" />
+    <Image Include="Assets\delete dark.png" />
+    <Image Include="Assets\delete light.png" />
     <Image Include="Assets\FileDefault.ico" />
     <Image Include="Assets\LargeTile.scale-100.png" />
     <Image Include="Assets\LargeTile.scale-125.png" />
