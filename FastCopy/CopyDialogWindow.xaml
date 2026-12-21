@@ -132,17 +132,16 @@
                                 <local:FileMenu File="{x:Bind}" />
                             </CheckBox.ContextFlyout>
                             <StackPanel Orientation="Horizontal">
-                                <Image
+                                <local:FileIcon
                                     Width="48"
                                     Height="48"
-                                    Source="{x:Bind Bitmap}"
-                                    Stretch="Uniform">
+                                    Path="{x:Bind Path}">
                                     <ToolTipService.ToolTip>
                                         <ToolTip>
                                             <ItemsControl ItemTemplate="{StaticResource FileTooltipTemplate}" ItemsSource="{x:Bind tooltipInfo}" />
                                         </ToolTip>
                                     </ToolTipService.ToolTip>
-                                </Image>
+                                </local:FileIcon>
                                 <StackPanel Orientation="Vertical">
                                     <local:TilesControl>
                                         <StackPanel Orientation="Horizontal" Spacing="5">

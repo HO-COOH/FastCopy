@@ -348,4 +348,7 @@
   <data name="ConfirmDeleteMultipleItemsWindowTitleText.Text" xml:space="preserve">
     <value>Delete Multiple Items</value>
   </data>
+  <data name="CommaText.Text" xml:space="preserve">
+    <value>:</value>
+  </data>
 </root>

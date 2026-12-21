@@ -18,8 +18,5 @@ namespace FastCopy
 
         /*Tooltip*/
         Windows.Foundation.Collections.IVector<Object> tooltipInfo{get; };
-
-
-        Microsoft.UI.Xaml.Media.ImageSource Bitmap{ get; };
     }
 }

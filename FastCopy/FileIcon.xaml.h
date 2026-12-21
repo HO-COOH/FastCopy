@@ -5,7 +5,7 @@
 
 namespace winrt::FastCopy::implementation
 {
-	struct FileIcon : FileIconT<FileIcon>, IconBase<FileIcon>
+	struct FileIcon : FileIconT<FileIcon>, IconBase
     {
         static auto getStorageItemFromPath(winrt::hstring const& path)
         {

@@ -8,35 +8,6 @@
 #include "PathUtils.h"
 #include "GdiplusInitializer.h"
 
-HICON GetHIconFromFile(std::wstring_view path)
-{
-	// Get the image list index of the icon
-	SHFILEINFO sfi;
-	if (!SHGetFileInfo(path.data(), 0, &sfi, sizeof(sfi), SHGFI_SYSICONINDEX)) return NULL;
-
-	// Get the jumbo image list
-	IImageList* piml;
-	if (FAILED(SHGetImageList(SHIL_JUMBO, IID_PPV_ARGS(&piml)))) return NULL;
-
-	// Extract an icon
-	HICON hico;
-	piml->GetIcon(sfi.iIcon, ILD_TRANSPARENT, &hico);
-
-	// Clean up
-	piml->Release();
-
-	// Return the icon
-	return hico;
-}
-
-HBITMAP GetHBitmapFromFile(std::wstring_view path)
-{
-	winrt::com_ptr<IShellItem> item = CreateItemFromParsingName(path.data());
-	HBITMAP bitmap{};
-	item.as<IShellItemImageFactory>()->GetImage({ 96, 96 }, SIIGBF_BIGGERSIZEOK, &bitmap);
-	return bitmap;
-}
-
 winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBitmap(HBITMAP hBitmap, HBITMAP hMask)
 {
 	// Get the screen DC
@@ -114,12 +85,6 @@ winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBi
 	}
 }
 
-winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HIconToWriteableBitmap(HICON hIcon)
-{
-	ICONINFO iconInfo = { 0 };
-	GetIconInfo(hIcon, &iconInfo);
-	return HBitmapToWriteableBitmap(iconInfo.hbmColor, iconInfo.hbmMask);
-}
 
 winrt::Microsoft::UI::Xaml::Media::ImageSource GetIconFromWin32Menu(HBITMAP menuItemInfoBitmap)
 {

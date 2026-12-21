@@ -4,7 +4,6 @@
 #include "FileInfoViewModel.g.cpp"
 #endif
 
-#include "ImageUtils.h"
 #include <filesystem>
 #include <Propkey.h>   // PKEY_* constants
 #include <shellapi.h>
@@ -59,26 +58,6 @@ namespace winrt::FastCopy::implementation
 				m_robocopyViewModel.RemoveSource() :
 				m_robocopyViewModel.RemoveDestination()
 			);
-	}
-
-	winrt::Microsoft::UI::Xaml::Media::ImageSource FileInfoViewModel::Bitmap()
-	{
-		try 
-		{
-			if (auto icon = GetHBitmapFromFile(m_path.data()))
-				return HBitmapToWriteableBitmap(icon);
-		}
-		catch (...) {}
-
-		try 
-		{
-			if (auto icon = GetHIconFromFile(m_path.data()))				
-				return HIconToWriteableBitmap(icon);
-		}
-		catch (...) {}
-
-		winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image{ winrt::Windows::Foundation::Uri{L"ms-appx:///Assets/FileDefault.ico" } };
-		return image;
 	}
 
 	winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable> FileInfoViewModel::tooltipInfo()

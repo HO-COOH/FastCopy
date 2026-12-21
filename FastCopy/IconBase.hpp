@@ -4,30 +4,65 @@
 #include <winrt/Windows.Storage.FileProperties.h>
 #include <winrt/Microsoft.UI.Xaml.Media.Imaging.h>
 
-template<typename Derived>
 class IconBase
 {
 	winrt::hstring m_path;
+	uint32_t m_requestId{};
+
+	int getDecodePixelWidth(this auto& self, int defaultValue)
+	{
+		auto const width = self.Width();
+		double const logicalWidth = !(std::isnan(width) || width <= 0) ? width : defaultValue;
+		auto xamlRoot = self.XamlRoot();
+		double const scale = xamlRoot
+			? xamlRoot.RasterizationScale()
+			: (GetDpiForSystem() / 96.0);
+		return static_cast<int>(std::ceil(logicalWidth * scale));
+	}
 public:
 	winrt::hstring Path()
 	{
 		return m_path;
 	}
 
-	winrt::fire_and_forget Path(winrt::hstring const& value)
+	template<typename Derived>
+	winrt::fire_and_forget Path(this Derived& self, winrt::hstring value)
 	{
-		m_path = value;
-
-		auto file = co_await Derived::getStorageItemFromPath(value);
-		auto thumbnail = co_await file.GetThumbnailAsync(winrt::Windows::Storage::FileProperties::ThumbnailMode::SingleItem, 64);
-		if (!thumbnail)
+		if (self.m_path == value)
 			co_return;
 
-		winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
-		co_await bitmap.SetSourceAsync(thumbnail);
+		self.m_path = value;
+		self.Icon().Source(nullptr);
+		self.IsLoading(true);
 
-		auto self = static_cast<Derived*>(this);
-		self->Icon().Source(bitmap);
-		self->IsLoading(false);
+		auto requestId = ++self.m_requestId;
+		auto strongThis = self.get_strong();
+
+		try
+		{
+			auto file = co_await Derived::getStorageItemFromPath(value);
+			if (requestId != self.m_requestId)
+				co_return;
+
+			auto thumbnail = co_await file.GetThumbnailAsync(winrt::Windows::Storage::FileProperties::ThumbnailMode::SingleItem, 96);
+			if (!thumbnail || requestId != self.m_requestId)
+				co_return;
+
+			winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
+			bitmap.DecodePixelType(winrt::Microsoft::UI::Xaml::Media::Imaging::DecodePixelType::Logical); //default is Physical
+			bitmap.DecodePixelWidth(self.getDecodePixelWidth(48));
+			co_await bitmap.SetSourceAsync(thumbnail);
+			
+			if (requestId != self.m_requestId)
+				co_return;
+
+
+			self.Icon().Source(bitmap);
+		}
+		catch (...)
+		{
+
+		}
+		self.IsLoading(false);
 	}
 };

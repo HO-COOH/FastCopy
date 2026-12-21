@@ -26,8 +26,9 @@ struct ConfirmWindowBase
 	{
 		auto& self = *static_cast<Derived*>(this);
 		self.InitializeComponent();
-		self.RecycleBinIcon().Source(::RecycleBinIcon{});
-		CenterWindow(reinterpret_cast<HWND>(self.Hwnd()), Derived::Size);
+		auto const hwnd = reinterpret_cast<HWND>(self.Hwnd());
+		self.RecycleBinIcon().Source(::RecycleBinIcon{ static_cast<uint32_t>(ScaleForDpi(48, GetDpiForWindow(hwnd))) });
+		CenterWindow(hwnd, Derived::Size);
 		Settings{}.Set(Settings::IsFirstConfirm, false);
 	}
 

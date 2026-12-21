@@ -23,8 +23,6 @@ namespace winrt::FastCopy::implementation
             return m_selected; 
         }
 
-        winrt::Microsoft::UI::Xaml::Media::ImageSource Bitmap();
-
         winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable> tooltipInfo();
     private:
         winrt::hstring m_path;

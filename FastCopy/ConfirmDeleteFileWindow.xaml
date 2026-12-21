@@ -13,6 +13,9 @@
     mc:Ignorable="d">
 
     <Grid>
+        <Grid.Resources>
+            <essential:ModernStandardWindowContextMenu x:Name="WindowContextMenu" Window="{x:Bind Window}" />
+        </Grid.Resources>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -91,24 +94,14 @@
                 <local:FileIcon
                     x:Name="FileIcon"
                     Width="48"
-                    Height="48"
                     Margin="0,0,12,0"
                     Path="{x:Bind FilePath}" />
 
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="{x:Bind FileInfo.Filename}" TextWrapping="Wrap" />
-                    <TextBlock>
-                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.TypeDescription}" />
-                        :<Run Text="{x:Bind FileInfo.Description}" />
-                    </TextBlock>
-                    <TextBlock>
-                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.SizeDescription}" />
-                        :<Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertSize(FileInfo.Bytes)}" />
-                    </TextBlock>
-                    <TextBlock>
-                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" />
-                        :<Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(FileInfo.CreateTime)}" />
-                    </TextBlock>
+                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.TypeDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind FileInfo.Description}" /></TextBlock>
+                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.SizeDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertSize(FileInfo.Bytes)}" /></TextBlock>
+                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(FileInfo.CreateTime)}" /></TextBlock>
                 </StackPanel>
 
             </Grid>
