@@ -38,7 +38,7 @@ namespace winrt::FastCopy::implementation
 
 	winrt::hstring FileInfoViewModel::Description()
 	{
-		return m_shellItem.GetString(PKEY_ItemType).get();
+		return m_shellItem.GetString(PKEY_ItemTypeText).get();
 	}
 
 	void FileInfoViewModel::Selected(bool value)

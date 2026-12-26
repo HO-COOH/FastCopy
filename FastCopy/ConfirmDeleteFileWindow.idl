@@ -13,5 +13,7 @@ namespace FastCopy
 
         static String DateDescription{ get; };
         FileInfoViewModel FileInfo{ get; };
+
+        static String GetDeleteIconForTheme(Boolean systemUseLightTheme);
     }
 }

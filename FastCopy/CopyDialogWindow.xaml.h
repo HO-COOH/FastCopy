@@ -40,6 +40,7 @@ namespace winrt::FastCopy::implementation
         void WindowEx_Closed(winrt::Windows::Foundation::IInspectable const& sender, winrt::Microsoft::UI::Xaml::WindowEventArgs const& args);
 
         static winrt::hstring GetTextFromKeyboardAccelerators(winrt::Windows::Foundation::Collections::IVector<winrt::Microsoft::UI::Xaml::Input::KeyboardAccelerator> const& keys);
+        static winrt::hstring GetOperationIconForTheme(winrt::FastCopy::RobocopyViewModel const& viewModel, bool systemUseLightTheme);
     private:
         bool m_showSpeedGraph = false;
 		WindowEffectHelper& m_windowEffectHelper;

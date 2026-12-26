@@ -131,4 +131,15 @@ namespace winrt::FastCopy::implementation
 
 		return winrt::hstring{ std::format(L"{}+{}", modifiers, virtualKey) };
 	}
+
+    winrt::hstring CopyDialogWindow::GetOperationIconForTheme(winrt::FastCopy::RobocopyViewModel const& viewModel, bool systemUseLightTheme)
+    {
+        switch (winrt::get_self<RobocopyViewModel>(viewModel)->m_recordFile.GetOperation())
+        {
+            case CopyOperation::Copy: return systemUseLightTheme ? L"copy light blue.ico" : L"copy dark blue.ico";
+            case CopyOperation::Move: return systemUseLightTheme ? L"cut light blue.ico" : L"cut dark blue.ico";
+            case CopyOperation::Delete: return systemUseLightTheme ? L"delete light.ico" : L"delete dark.ico";
+            default: return L"Assets/Main.ico";
+        }
+    }
 }

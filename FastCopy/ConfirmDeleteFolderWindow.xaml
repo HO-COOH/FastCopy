@@ -9,6 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Uid="ConfirmDeleteFolderWindow"
     Title="{essential:StringResource Name=ConfirmDeleteFolderWindowTitle}"
+    Icon="{x:Bind local:ConfirmDeleteFileWindow.GetDeleteIconForTheme(essential:ThemeSettings.Instance.SystemUsesLightTheme), Mode=OneWay}"
     Style="{StaticResource ConfirmDeleteWindowStyle}"
     mc:Ignorable="d">
 

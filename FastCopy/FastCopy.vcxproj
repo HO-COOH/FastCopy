@@ -595,6 +595,12 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     </Midl>
   </ItemGroup>
   <ItemGroup>
+    <Image Include="..\FastCopyShellExtension\Icons\copy dark blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\copy light blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\cut dark blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\cut light blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\delete dark.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\delete light.ico" />
     <Image Include="Assets\BadgeLogo.scale-100.png" />
     <Image Include="Assets\BadgeLogo.scale-125.png" />
     <Image Include="Assets\BadgeLogo.scale-150.png" />
@@ -773,7 +779,7 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <Import Project="..\packages\Microsoft.WindowsAppSDK.Search.2.6.5\build\native\Microsoft.WindowsAppSDK.Search.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Search.2.6.5\build\native\Microsoft.WindowsAppSDK.Search.targets')" />
     <Import Project="..\packages\Microsoft.WindowsAppSDK.Widgets.2.6.5\build\native\Microsoft.WindowsAppSDK.Widgets.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.2.6.5\build\native\Microsoft.WindowsAppSDK.Widgets.targets')" />
     <Import Project="..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.targets" Condition="Exists('..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.targets')" />
-    <Import Project="..\packages\WinUIEssential.WinUI3.1.9.6\build\native\WinUIEssential.WinUI3.targets" Condition="Exists('..\packages\WinUIEssential.WinUI3.1.9.6\build\native\WinUIEssential.WinUI3.targets')" />
+    <Import Project="..\packages\WinUIEssential.WinUI3.1.9.8\build\native\WinUIEssential.WinUI3.targets" Condition="Exists('..\packages\WinUIEssential.WinUI3.1.9.8\build\native\WinUIEssential.WinUI3.targets')" />
   </ImportGroup>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
@@ -813,6 +819,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.Widgets.2.6.5\build\native\Microsoft.WindowsAppSDK.Widgets.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.Widgets.2.6.5\build\native\Microsoft.WindowsAppSDK.Widgets.targets'))" />
     <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.props'))" />
     <Error Condition="!Exists('..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.WindowsAppSDK.2.6.5\build\native\Microsoft.WindowsAppSDK.targets'))" />
-    <Error Condition="!Exists('..\packages\WinUIEssential.WinUI3.1.9.6\build\native\WinUIEssential.WinUI3.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\WinUIEssential.WinUI3.1.9.6\build\native\WinUIEssential.WinUI3.targets'))" />
+    <Error Condition="!Exists('..\packages\WinUIEssential.WinUI3.1.9.8\build\native\WinUIEssential.WinUI3.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\WinUIEssential.WinUI3.1.9.8\build\native\WinUIEssential.WinUI3.targets'))" />
   </Target>
 </Project>

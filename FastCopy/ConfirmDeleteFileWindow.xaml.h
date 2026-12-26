@@ -20,6 +20,7 @@ namespace winrt::FastCopy::implementation
         static winrt::hstring TypeDescription();
         static winrt::hstring SizeDescription();
         static winrt::hstring DateDescription();
+        static winrt::hstring GetDeleteIconForTheme(bool systemUseLightTheme);
 
         constexpr static winrt::Windows::Graphics::SizeInt32 Size{ 545, 222 };
     private:

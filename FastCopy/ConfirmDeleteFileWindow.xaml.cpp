@@ -44,4 +44,10 @@ namespace winrt::FastCopy::implementation
     {
         return PropertyDescription{ PKEY_DateModified }.GetDisplayName().get();
     }
+    winrt::hstring ConfirmDeleteFileWindow::GetDeleteIconForTheme(bool systemUseLightTheme)
+    {
+        return systemUseLightTheme ?
+            L"delete light.ico" :
+            L"delete dark.ico";
+    }
 }

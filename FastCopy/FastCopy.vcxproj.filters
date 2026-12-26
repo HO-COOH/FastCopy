@@ -535,6 +535,24 @@
     <Image Include="Assets\delete light.png">
       <Filter>Assets</Filter>
     </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\delete dark.ico">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\delete light.ico">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\cut dark blue.ico">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\cut light blue.ico">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\copy dark blue.ico">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="..\FastCopyShellExtension\Icons\copy light blue.ico">
+      <Filter>Assets</Filter>
+    </Image>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Assets">

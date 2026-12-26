@@ -9,6 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     x:Uid="ConfirmDeleteFileWindow"
     Title="{essential:StringResource Name=ConfirmDeleteFileWindowTitle}"
+    Icon="{x:Bind local:ConfirmDeleteFileWindow.GetDeleteIconForTheme(essential:ThemeSettings.Instance.SystemUsesLightTheme), Mode=OneWay}"
     Style="{StaticResource ConfirmDeleteWindowStyle}"
     mc:Ignorable="d">
 
@@ -97,12 +98,53 @@
                     Margin="0,0,12,0"
                     Path="{x:Bind FilePath}" />
 
-                <StackPanel Grid.Column="1">
-                    <TextBlock Text="{x:Bind FileInfo.Filename}" TextWrapping="Wrap" />
-                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.TypeDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind FileInfo.Description}" /></TextBlock>
-                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.SizeDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertSize(FileInfo.Bytes)}" /></TextBlock>
-                    <TextBlock xml:space="preserve"><Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" /><Run x:Uid="CommaText" /> <Run Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(FileInfo.CreateTime)}" /></TextBlock>
-                </StackPanel>
+                <Grid
+                    Grid.Column="1"
+                    ColumnSpacing="12"
+                    RowSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock
+                        Grid.ColumnSpan="2"
+                        Text="{x:Bind FileInfo.Filename}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock Grid.Row="1">
+                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.TypeDescription}" /><Run x:Uid="CommaText" />
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Text="{x:Bind FileInfo.Description}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock Grid.Row="2">
+                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.SizeDescription}" /><Run x:Uid="CommaText" />
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertSize(FileInfo.Bytes)}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock Grid.Row="3">
+                        <Run Text="{x:Bind local:ConfirmDeleteFileWindow.DateDescription}" /><Run x:Uid="CommaText" />
+                    </TextBlock>
+                    <TextBlock
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(FileInfo.CreateTime)}"
+                        TextWrapping="Wrap" />
+                </Grid>
 
             </Grid>
 
