@@ -27,6 +27,8 @@ namespace winrt::FastCopy::implementation
          * @brief Checks whether there is another instance of FastCopy running in settings window
          */
         static bool HasAnotherInstance();
+
+        static void ApplyXamlOptionalChanges();
     private:
         std::optional<FastcopySettingsSingleInstanceLock> m_settingsLock;
 		std::optional<WindowEffectHelper> m_windowEffectHelper;

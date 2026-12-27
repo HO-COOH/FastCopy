@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "WindowHelper.h"
+#include <memory>
 #include <microsoft.ui.xaml.window.h>
 #include <winrt/Microsoft.UI.Interop.h>
 #include "Global.h"
@@ -82,13 +83,68 @@ void ResizeWindowForDpi(HWND hwnd, winrt::Windows::Graphics::SizeInt32 size, UIN
 
 void BringToForeground(HWND hwnd)
 {
+    //A hidden window can't be activated: SetForegroundWindow either fails or points the foreground at
+    //a window the user can't see.
+    if (!hwnd || !IsWindowVisible(hwnd))
+        return;
+
     if (SetForegroundWindow(hwnd))
         return;
 
-    //Denied - the ASFW grant was consumed by an intervening input event, or the launcher was not the
-    //foreground process. Force z-order above other windows without requiring foreground rights.
+    //Denied - the process that launched us wasn't the foreground process, so AllowSetForegroundWindow
+    //had nothing to grant. SetForegroundWindow only goes through for the foreground process or one
+    //attached to its input queue, so attach for the duration of the call. A plain z-order bump would
+    //leave the window in front but inactive.
+    auto const foreground = GetForegroundWindow();
+    auto const foregroundThread = foreground ? GetWindowThreadProcessId(foreground, nullptr) : 0;
+    auto const currentThread = GetCurrentThreadId();
+    bool const attached = foregroundThread && foregroundThread != currentThread &&
+        AttachThreadInput(currentThread, foregroundThread, TRUE);
+
+    BringWindowToTop(hwnd);
+    bool const activated = SetForegroundWindow(hwnd) != FALSE;
+
+    if (attached)
+        AttachThreadInput(currentThread, foregroundThread, FALSE);
+
+    if (activated)
+        return;
+
+    //Last resort that still activates without foreground rights
+    SwitchToThisWindow(hwnd, TRUE);
+    if (GetForegroundWindow() == hwnd)
+        return;
+
+    //Still denied - force z-order above other windows without requiring foreground rights.
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+}
+
+void BringToForegroundWhenVisible(HWND hwnd)
+{
+    if (IsWindowVisible(hwnd))
+    {
+        BringToForeground(hwnd);
+        return;
+    }
+
+    auto const revoker = std::make_shared<winrt::Microsoft::UI::Xaml::Media::CompositionTarget::Rendered_revoker>();
+    *revoker = winrt::Microsoft::UI::Xaml::Media::CompositionTarget::Rendered(
+        winrt::auto_revoke,
+        [hwnd, revoker](auto&&, auto&&)
+        {
+            if (!IsWindow(hwnd))
+            {
+                revoker->revoke();
+                return;
+            }
+
+            if (IsWindowVisible(hwnd))
+            {
+                BringToForeground(hwnd);
+                revoker->revoke();
+            }
+        });
 }
 
 namespace MonitorInfo

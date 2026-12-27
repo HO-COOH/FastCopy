@@ -18,7 +18,7 @@
 #include "KeyboardHookController.h"
 #include "LongPath.h"
 #include "WindowHelper.h"
-
+#include <winrt/Microsoft.UI.Xaml.Settings.h>
 
 namespace winrt::FastCopy::implementation
 {
@@ -103,6 +103,14 @@ namespace winrt::FastCopy::implementation
     {
         FastcopySettingsSingleInstanceLock lock{ false };
         return !lock || !lock.acquire(nullptr, 0);
+    }
+
+    void App::ApplyXamlOptionalChanges()
+    {
+        winrt::Microsoft::UI::Xaml::Settings::XamlOptionalChanges::EnableChange(winrt::Microsoft::UI::Xaml::Settings::XamlChangeId::DefaultStyleOptimizations);
+        winrt::Microsoft::UI::Xaml::Settings::XamlOptionalChanges::EnableChange(winrt::Microsoft::UI::Xaml::Settings::XamlChangeId::DeferContextFlyoutInit);
+        winrt::Microsoft::UI::Xaml::Settings::XamlOptionalChanges::EnableChange(winrt::Microsoft::UI::Xaml::Settings::XamlChangeId::IconNoGridOptimization);
+        winrt::Microsoft::UI::Xaml::Settings::XamlOptionalChanges::EnableChange(winrt::Microsoft::UI::Xaml::Settings::XamlChangeId::OptimizeApplyStyles);
     }
 
     void App::normalLaunch()

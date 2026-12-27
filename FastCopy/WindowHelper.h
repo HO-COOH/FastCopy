@@ -39,3 +39,10 @@ void ResizeWindowForDpi(HWND hwnd, winrt::Windows::Graphics::SizeInt32 size, UIN
  */
 void BringToForeground(HWND hwnd);
 
+/**
+ * Bring the window to the foreground once it is visible. WindowEx keeps a window hidden until its
+ * first frames have rendered, and a hidden window can't be activated, so call this from a window's
+ * initialization instead of BringToForeground.
+ */
+void BringToForegroundWhenVisible(HWND hwnd);
+

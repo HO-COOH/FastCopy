@@ -340,20 +340,20 @@ xcopy "$(OutputPath)$(ProjectName).dll" "$(SolutionDir)$(Platform)\$(Configurati
   </ItemGroup>
   <ItemGroup>
     <Image Include="Icons\212826788-9eeab669-783c-472b-98ed-ee049984cc19.ico" />
-    <Image Include="Icons\copy dark blue.ico" />
-    <Image Include="Icons\copy dark.ico" />
-    <Image Include="Icons\copy light blue.ico" />
-    <Image Include="Icons\copy light.ico" />
-    <Image Include="Icons\cut dark blue.ico" />
-    <Image Include="Icons\cut dark.ico" />
-    <Image Include="Icons\cut light blue.ico" />
-    <Image Include="Icons\cut light.ico" />
-    <Image Include="Icons\delete dark.ico" />
-    <Image Include="Icons\delete light.ico" />
-    <Image Include="Icons\paste dark blue.ico" />
-    <Image Include="Icons\paste dark.ico" />
-    <Image Include="Icons\paste light blue.ico" />
-    <Image Include="Icons\paste light.ico" />
+    <Image Include="Icons\copy-dark-blue.ico" />
+    <Image Include="Icons\copy-dark.ico" />
+    <Image Include="Icons\copy-light-blue.ico" />
+    <Image Include="Icons\copy-light.ico" />
+    <Image Include="Icons\cut-dark-blue.ico" />
+    <Image Include="Icons\cut-dark.ico" />
+    <Image Include="Icons\cut-light-blue.ico" />
+    <Image Include="Icons\cut-light.ico" />
+    <Image Include="Icons\delete-dark.ico" />
+    <Image Include="Icons\delete-light.ico" />
+    <Image Include="Icons\paste-dark-blue.ico" />
+    <Image Include="Icons\paste-dark.ico" />
+    <Image Include="Icons\paste-light-blue.ico" />
+    <Image Include="Icons\paste-light.ico" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

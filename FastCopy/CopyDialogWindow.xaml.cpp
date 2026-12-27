@@ -58,7 +58,7 @@ namespace winrt::FastCopy::implementation
         CenterWindow(Window(), NormalSize);
 		m_windowEffectHelper.SetTarget(*this, RootPanel());
 		m_windowEffectHelper.SetListenThemeChange();
-		BringToForeground(reinterpret_cast<HWND>(Hwnd()));
+		BringToForegroundWhenVisible(reinterpret_cast<HWND>(Hwnd()));
     }
 
     winrt::FastCopy::RobocopyViewModel CopyDialogWindow::ViewModel()
@@ -136,9 +136,9 @@ namespace winrt::FastCopy::implementation
     {
         switch (winrt::get_self<RobocopyViewModel>(viewModel)->m_recordFile.GetOperation())
         {
-            case CopyOperation::Copy: return systemUseLightTheme ? L"copy light blue.ico" : L"copy dark blue.ico";
-            case CopyOperation::Move: return systemUseLightTheme ? L"cut light blue.ico" : L"cut dark blue.ico";
-            case CopyOperation::Delete: return systemUseLightTheme ? L"delete light.ico" : L"delete dark.ico";
+            case CopyOperation::Copy: return systemUseLightTheme ? L"copy-light-blue.ico" : L"copy-dark-blue.ico";
+            case CopyOperation::Move: return systemUseLightTheme ? L"cut-light-blue.ico" : L"cut-dark-blue.ico";
+            case CopyOperation::Delete: return systemUseLightTheme ? L"delete-light.ico" : L"delete-dark.ico";
             default: return L"Assets/Main.ico";
         }
     }

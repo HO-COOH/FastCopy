@@ -595,12 +595,12 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     </Midl>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="..\FastCopyShellExtension\Icons\copy dark blue.ico" />
-    <Image Include="..\FastCopyShellExtension\Icons\copy light blue.ico" />
-    <Image Include="..\FastCopyShellExtension\Icons\cut dark blue.ico" />
-    <Image Include="..\FastCopyShellExtension\Icons\cut light blue.ico" />
-    <Image Include="..\FastCopyShellExtension\Icons\delete dark.ico" />
-    <Image Include="..\FastCopyShellExtension\Icons\delete light.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\copy-dark-blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\copy-light-blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\cut-dark-blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\cut-light-blue.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\delete-dark.ico" />
+    <Image Include="..\FastCopyShellExtension\Icons\delete-light.ico" />
     <Image Include="Assets\BadgeLogo.scale-100.png" />
     <Image Include="Assets\BadgeLogo.scale-125.png" />
     <Image Include="Assets\BadgeLogo.scale-150.png" />

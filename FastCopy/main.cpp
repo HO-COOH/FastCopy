@@ -58,6 +58,7 @@ int __stdcall wWinMain(
 		case AppLaunchMode::LaunchCopy:
 		{
 			Console::Create();
+			winrt::FastCopy::implementation::App::ApplyXamlOptionalChanges();
 			winrt::init_apartment(winrt::apartment_type::single_threaded);
 			winrt::Microsoft::UI::Xaml::Application::Start([=](auto&&)
 			{

@@ -47,7 +47,7 @@ namespace winrt::FastCopy::implementation
     winrt::hstring ConfirmDeleteFileWindow::GetDeleteIconForTheme(bool systemUseLightTheme)
     {
         return systemUseLightTheme ?
-            L"delete light.ico" :
-            L"delete dark.ico";
+            L"delete-light.ico" :
+            L"delete-dark.ico";
     }
 }
