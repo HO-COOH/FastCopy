@@ -463,7 +463,6 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClCompile Include="JobObject.cpp" />
     <ClCompile Include="KnownFolderPath.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="NewFile.cpp" />
     <ClCompile Include="Notification.cpp" />
     <ClCompile Include="Ntdll.cpp" />
     <ClCompile Include="pch.cpp">

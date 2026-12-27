@@ -399,7 +399,7 @@
                 <essential:SettingsCard.HeaderIcon>
                     <FontIcon Glyph="&#xE765;" />
                 </essential:SettingsCard.HeaderIcon>
-                <ToggleSwitch IsOn="{x:Bind ViewModel.KeyboardIntegration, Mode=TwoWay}" />
+                <ToggleSwitch IsEnabled="{x:Bind ViewModel.CanToggleKeyboardIntegration, Mode=OneWay}" IsOn="{x:Bind ViewModel.KeyboardIntegration, Mode=TwoWay}" />
             </essential:SettingsCard>
 
             <essential:SettingsCard x:Uid="UniqueNameSettingItem">
@@ -422,8 +422,16 @@
                         <ComboBoxItem
                             x:Uid="AskForRenameComboBoxItem"
                             IsEnabled="False"
-                            ToolTipService.ToolTip="Under development!" />
-                        <ComboBoxItem x:Uid="SpecifiedRenameComboBoxItem" />
+                            ToolTipService.ToolTip="Under development!">
+                            <ComboBoxItem.Tag>
+                                <Visibility>Collapsed</Visibility>
+                            </ComboBoxItem.Tag>
+                        </ComboBoxItem>
+                        <ComboBoxItem x:Uid="SpecifiedRenameComboBoxItem">
+                            <ComboBoxItem.Tag>
+                                <Visibility>Visible</Visibility>
+                            </ComboBoxItem.Tag>
+                        </ComboBoxItem>
                     </ComboBox>
                     <Grid>
                         <TextBox
@@ -431,7 +439,7 @@
                             Width="270"
                             Style="{StaticResource RenameSuffixTextBoxStyle}"
                             Text="{x:Bind ViewModel.RenameSuffix, Mode=TwoWay}"
-                            Visibility="{x:Bind local:SettingsViewModel.IsRenameTextBoxVisible(RenameBehavior.SelectedIndex), Mode=OneWay}" />
+                            Visibility="{x:Bind (Visibility)((ComboBoxItem)RenameBehavior.SelectedItem).Tag, Mode=OneWay}" />
 
                         <TextBlock
                             x:Name="InvalidSuffixTip"

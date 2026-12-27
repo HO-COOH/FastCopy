@@ -1,58 +1,76 @@
-#include "pch.h"
+﻿#include "pch.h"
 #include "KeyboardHookController.h"
 #include "../Public/KeyboardHookSettings.h"
 #include "../Public/ModulePath.h"
-
 #include <wil/resource.h>
 #include <wil/result_macros.h>
-
+#include <chrono>
 #include <filesystem>
 
-bool KeyboardHookController::IsEnabled()
+static bool isRunning() noexcept
 {
-    return KeyboardHookSettings::IsEnabled();
+    wil::unique_mutex_nothrow keyboardHookSingleton;
+    return 
+        keyboardHookSingleton.try_open(KeyboardHookSettings::SingletonName, SYNCHRONIZE) ||
+        GetLastError() == ERROR_ACCESS_DENIED;
 }
 
-void KeyboardHookController::SetEnabled(bool enabled)
+static winrt::Windows::Foundation::IAsyncAction stop()
 {
-    if (!KeyboardHookSettings::SetEnabled(enabled))
+    auto const window = FindWindowExW(HWND_MESSAGE, nullptr, KeyboardHookSettings::WindowClassName, nullptr);
+    if (!window)
+        co_return;
+
+    DWORD processId{};
+    GetWindowThreadProcessId(window, &processId);
+
+    wil::unique_handle const process{ processId ? OpenProcess(SYNCHRONIZE, FALSE, processId) : nullptr };
+    if (PostMessageW(window, WM_CLOSE, 0, 0) && process)
+        co_await winrt::resume_on_signal(process.get(), std::chrono::seconds{ 1 });
+}
+
+namespace KeyboardHookController
+{
+
+    bool IsEnabled()
     {
-        return;
+        return KeyboardHookSettings::IsEnabled();
     }
 
-    enabled ? Start() : Stop();
-}
-
-void KeyboardHookController::Start()
-{
-    if (!IsEnabled())
+    winrt::Windows::Foundation::IAsyncAction SetEnabled(bool enabled)
     {
-        return;
+        if (!KeyboardHookSettings::SetEnabled(enabled))
+            co_return;
+
+        if (enabled)
+            Start();
+        else
+            co_await stop();
     }
 
-    auto const hookPath = std::filesystem::path{ ModulePath() }.parent_path() / L"FastCopyKeyboardHook.exe";
-    THROW_HR_IF(HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND), !std::filesystem::exists(hookPath));
-
-    STARTUPINFOW startupInfo{ sizeof(startupInfo) };
-    wil::unique_process_information processInfo;
-    THROW_IF_WIN32_BOOL_FALSE(CreateProcessW(
-        hookPath.c_str(),
-        nullptr,
-        nullptr,
-        nullptr,
-        FALSE,
-        CREATE_NO_WINDOW,
-        nullptr,
-        hookPath.parent_path().c_str(),
-        &startupInfo,
-        processInfo.addressof()));
-}
-
-void KeyboardHookController::Stop()
-{
-    auto const window = FindWindowW(KeyboardHookSettings::WindowClassName, nullptr);
-    if (window)
+    void Start()
     {
-        PostMessageW(window, WM_CLOSE, 0, 0);
+        if (isRunning() || !IsEnabled())
+            return;
+
+        auto const modulePath = ModulePath();
+        THROW_HR_IF(E_UNEXPECTED, modulePath.empty());
+
+        std::filesystem::path hookPath{ modulePath };
+        auto const workingDir = hookPath.parent_path();
+
+        STARTUPINFOW startupInfo{ sizeof(startupInfo) };
+        wil::unique_process_information processInfo;
+        THROW_IF_WIN32_BOOL_FALSE(CreateProcessW(
+            hookPath.c_str(),
+            nullptr,
+            nullptr,
+            nullptr,
+            FALSE,
+            CREATE_NO_WINDOW,
+            nullptr,
+            workingDir.c_str(),
+            &startupInfo,
+            processInfo.addressof()));
     }
 }

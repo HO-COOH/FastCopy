@@ -24,11 +24,19 @@ namespace winrt::FastCopy::implementation
 	{
 		return KeyboardHookController::IsEnabled();
 	}
-	void SettingsViewModel::KeyboardIntegration(bool value)
+	winrt::fire_and_forget SettingsViewModel::KeyboardIntegration(bool value)
 	{
+		if (value == KeyboardIntegration())
+			co_return;
+
+		auto strongThis = get_strong();
+		winrt::apartment_context uiThread;
+		if (!value)
+			canToggleKeyboardIntegration(false);
+
 		try
 		{
-			KeyboardHookController::SetEnabled(value);
+			co_await KeyboardHookController::SetEnabled(value);
 		}
 		catch (wil::ResultException const& e)
 		{
@@ -38,6 +46,20 @@ namespace winrt::FastCopy::implementation
 		{
 			MessageBoxW(nullptr, winrt::to_hstring(e.what()).c_str(), L"RoboCopyEx", MB_OK | MB_ICONERROR);
 		}
+		catch (...)
+		{
+		}
+
+		if (!value)
+		{
+			co_await uiThread;
+			canToggleKeyboardIntegration(true);
+		}
+	}
+	void SettingsViewModel::canToggleKeyboardIntegration(bool value)
+	{
+		if (std::exchange(m_canToggleKeyboardIntegration, value) != value)
+			raisePropertyChange(L"CanToggleKeyboardIntegration");
 	}
 	int SettingsViewModel::RenameBehavior()
 	{
@@ -108,10 +130,6 @@ namespace winrt::FastCopy::implementation
 	void SettingsViewModel::ConfirmDelete(bool value)
 	{
 		m_model.Set(Settings::ConfirmDelete, value);
-	}
-	winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::IsRenameTextBoxVisible(int renameBehavior)
-	{
-		return renameBehavior == 1 ? winrt::Microsoft::UI::Xaml::Visibility::Visible : winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
 	}
 	double SettingsViewModel::RenameSuffixErrorOpacity(winrt::hstring const& suffix)
 	{

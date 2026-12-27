@@ -31,6 +31,14 @@ struct NewFile : public OutputRegexParseBase<NewFile>
 	auto operator<=>(NewFile const&) const noexcept = default;
 	auto operator==(NewFile const& rhs) const noexcept { return bytes == rhs.bytes && name == rhs.name; }
 	
-	operator bool() const;
-	void Clear() noexcept;
+	constexpr operator bool() const noexcept
+	{
+		return !name.empty();
+	}
+
+	constexpr void Clear() noexcept
+	{
+		bytes = {};
+		name.clear();
+	}
 };

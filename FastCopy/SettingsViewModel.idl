@@ -5,6 +5,7 @@
     {
         Boolean Notify;
         Boolean KeyboardIntegration;
+        Boolean CanToggleKeyboardIntegration{ get; };
         Int32 RenameBehavior;
         String RenameSuffix;
         Int32 MultipleWindowBehavior;
@@ -13,7 +14,6 @@
         Boolean DevMode;
         Boolean ConfirmDelete;
 
-        static Microsoft.UI.Xaml.Visibility IsRenameTextBoxVisible(Int32 renameBehavior);
         static Double RenameSuffixErrorOpacity(String suffix);
         static Microsoft.UI.Xaml.Visibility RenameSuffixErrorVisibility(String suffix);
     }

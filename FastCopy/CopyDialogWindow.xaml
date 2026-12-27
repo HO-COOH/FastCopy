@@ -665,6 +665,7 @@
                                             Visibility="Collapsed">
                                             <TextBlock
                                                 x:Name="KeyboardAcceleratorTextBlock"
+                                                Foreground="White"
                                                 Style="{ThemeResource KeyboardAcceleratorTextStyle}"
                                                 Text="{x:Bind local:CopyDialogWindow.GetTextFromKeyboardAccelerators(KeyboardAccelerators)}" />
                                         </Grid>

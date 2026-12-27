@@ -1,9 +1,9 @@
 #pragma once
+#include <winrt/Windows.Foundation.h>
 
 namespace KeyboardHookController
 {
     [[nodiscard]] bool IsEnabled();
-    void SetEnabled(bool enabled);
+    winrt::Windows::Foundation::IAsyncAction SetEnabled(bool enabled);
     void Start();
-    void Stop();
 }

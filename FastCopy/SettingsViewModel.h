@@ -14,7 +14,12 @@ namespace winrt::FastCopy::implementation
         void Notify(bool value);
 
         bool KeyboardIntegration();
-        void KeyboardIntegration(bool value);
+        winrt::fire_and_forget KeyboardIntegration(bool value);
+
+        constexpr bool CanToggleKeyboardIntegration() const noexcept
+        {
+            return m_canToggleKeyboardIntegration;
+        }
 
         int RenameBehavior();
         void RenameBehavior(int value);
@@ -37,13 +42,15 @@ namespace winrt::FastCopy::implementation
         bool ConfirmDelete();
         void ConfirmDelete(bool value);
 
-        static winrt::Microsoft::UI::Xaml::Visibility IsRenameTextBoxVisible(int renameBehavior);
         static double RenameSuffixErrorOpacity(winrt::hstring const& suffix);
         static winrt::Microsoft::UI::Xaml::Visibility RenameSuffixErrorVisibility(winrt::hstring const& suffix);
 
         WindowEffectHelper* WindowEffectHelperPtr{};
     private:
+        void canToggleKeyboardIntegration(bool value);
+
         Settings m_model;
+        bool m_canToggleKeyboardIntegration{ true };
     };
 }
 

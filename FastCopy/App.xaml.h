@@ -31,7 +31,7 @@ namespace winrt::FastCopy::implementation
         static void ApplyXamlOptionalChanges();
     private:
         std::optional<FastcopySettingsSingleInstanceLock> m_settingsLock;
-		std::optional<WindowEffectHelper> m_windowEffectHelper;
+		WindowEffectHelper m_windowEffectHelper;
         winrt::com_ptr<winrt::FastCopy::implementation::RobocopyViewModel> m_robocopyViewModel;
         winrt::com_ptr<winrt::FastCopy::implementation::SettingsViewModel> m_settingsViewModel;
 		AppLaunchMode const m_launchMode;

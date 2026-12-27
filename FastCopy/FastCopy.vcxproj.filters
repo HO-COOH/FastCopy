@@ -98,9 +98,6 @@
     <ClCompile Include="Console.cpp">
       <Filter>Utils</Filter>
     </ClCompile>
-    <ClCompile Include="NewFile.cpp">
-      <Filter>Utils\Robocopy\Output</Filter>
-    </ClCompile>
     <ClCompile Include="CommandLine.cpp">
       <Filter>App</Filter>
     </ClCompile>

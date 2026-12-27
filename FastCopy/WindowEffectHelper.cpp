@@ -6,15 +6,11 @@
 #include "SettingsChangeListener.h"
 #include "SettingsViewModel.h"
 
-WindowEffectHelper::WindowEffectHelper(winrt::FastCopy::implementation::SettingsViewModel& settingsViewModel) :
-    m_settingsViewModel{ settingsViewModel }
-{
-}
-
 void WindowEffectHelper::init()
 {
-    SetEffect(m_settingsViewModel.BackgroundSelection());
-    SetTheme(static_cast<winrt::Microsoft::UI::Xaml::ElementTheme>(m_settingsViewModel.ThemeSelection()));
+    Settings settings;
+    SetEffect(settings.Get<int>(Settings::BackgroundSelection, 0));
+    SetTheme(static_cast<winrt::Microsoft::UI::Xaml::ElementTheme>(settings.Get<int>(Settings::ThemeSelection, 0)));
     SettingsChangeListener::GetInstance().BroadcastThemeChange();
 }
 

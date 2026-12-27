@@ -7,13 +7,6 @@ namespace winrt::FastCopy::implementation
 {
     struct FileInfoViewModel;
 
-    struct MenuData
-    {
-        unsigned int menuId;
-        std::wstring verb;
-    };
-
-
     struct FileMenu : FileMenuT<FileMenu>
     {
         winrt::FastCopy::FileInfoViewModel File();
@@ -23,7 +16,6 @@ namespace winrt::FastCopy::implementation
         winrt::FastCopy::FileInfoViewModel m_fileInfo{ nullptr };
         winrt::FastCopy::implementation::FileInfoViewModel* m_fileInfoImpl{ nullptr };
 
-        std::vector<MenuData> m_menuData;
         winrt::com_ptr<IContextMenu> m_menu;
 
         std::vector<winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItemBase> menuFlyoutFromHMenu(

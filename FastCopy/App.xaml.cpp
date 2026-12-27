@@ -23,15 +23,15 @@
 namespace winrt::FastCopy::implementation
 {
     template<typename ImplementationType>
-    winrt::Windows::Foundation::IAsyncOperation<bool> ShowConfirmWindowAsync(ImplementationType* impl)
+    winrt::Windows::Foundation::IAsyncOperation<bool> ShowConfirmWindowAsync(ImplementationType& impl)
     {
         winrt::handle completionEvent{ CreateEvent(nullptr, TRUE, FALSE, nullptr) };
 
-        impl->Closed([event = completionEvent.get()](auto&&, auto&&) { SetEvent(event); });
-        impl->Activate();
+        impl.Closed([event = completionEvent.get()](auto&&, auto&&) { SetEvent(event); });
+        impl.Activate();
 
         co_await winrt::resume_on_signal(completionEvent.get());
-        co_return impl->Result;
+        co_return impl.Result;
     }
     App::App(AppLaunchMode mode) : m_launchMode{ mode }
     {
@@ -56,10 +56,9 @@ namespace winrt::FastCopy::implementation
     {
         try
         {
-            KeyboardHookController::Start();
             m_settingsViewModel = winrt::make_self<SettingsViewModel>();
-            m_windowEffectHelper.emplace(*m_settingsViewModel);
             m_launchMode == AppLaunchMode::LaunchSettings ? launchSettings() : normalLaunch();
+            KeyboardHookController::Start();
         }
         catch (winrt::hresult_error const& e)
         {
@@ -87,15 +86,16 @@ namespace winrt::FastCopy::implementation
     void App::launchSettings()
     {
         m_settingsLock.emplace();
+        winrt::WinUI3Package::CursorController::ApplyCursorWorkaround();
         Settings settings;
         if (settings.Get(Settings::IsFirstLaunch, true))
         {
-            winrt::make_self<WelcomeWindow>(*m_windowEffectHelper, *m_settingsViewModel)->Activate();
+            winrt::make_self<WelcomeWindow>(m_windowEffectHelper, *m_settingsViewModel)->Activate();
             settings.Set(Settings::IsFirstLaunch, false);
         }
         else
         {
-            winrt::make_self<SettingsWindow>(*m_windowEffectHelper, *m_settingsViewModel)->Activate();
+            winrt::make_self<SettingsWindow>(m_windowEffectHelper, *m_settingsViewModel)->Activate();
         }
     }
 
@@ -134,7 +134,7 @@ namespace winrt::FastCopy::implementation
 
         LOGI(L"App started, record file: {}", command.m_recordFile);
 
-		winrt::make_self<CopyDialogWindow>(*m_windowEffectHelper, *m_robocopyViewModel)->Activate();
+		winrt::make_self<CopyDialogWindow>(m_windowEffectHelper, *m_robocopyViewModel)->Activate();
         m_robocopyViewModel->Start();
     }
 
@@ -148,23 +148,23 @@ namespace winrt::FastCopy::implementation
 
         if (itemCount > 1)
         {
-            if (!co_await ShowConfirmWindowAsync(winrt::make_self<ConfirmDeleteMultipleItemsWindow>(*m_robocopyViewModel).get()))
+            if (!co_await ShowConfirmWindowAsync(*winrt::make_self<ConfirmDeleteMultipleItemsWindow>(*m_robocopyViewModel)))
                 co_return;
         }
         else if (std::error_code ec; std::filesystem::is_directory(LongPath::ToExtended<std::filesystem::path>(taskFile.GetItemPath(0)), ec))
         {
-            if (!co_await ShowConfirmWindowAsync(winrt::make_self<ConfirmDeleteFolderWindow>(*m_robocopyViewModel).get()))
+            if (!co_await ShowConfirmWindowAsync(*winrt::make_self<ConfirmDeleteFolderWindow>(*m_robocopyViewModel)))
                 co_return;
         }
         else
         {
-            if (!co_await ShowConfirmWindowAsync(winrt::make_self<ConfirmDeleteFileWindow>(*m_robocopyViewModel).get()))
+            if (!co_await ShowConfirmWindowAsync(*winrt::make_self<ConfirmDeleteFileWindow>(*m_robocopyViewModel)))
                 co_return;
         }
 
         LOGI(L"App started (after delete confirmation), record file: {}", taskFile.GetPath());
         
-        winrt::make_self<CopyDialogWindow>(*m_windowEffectHelper, *m_robocopyViewModel)->Activate();
+        winrt::make_self<CopyDialogWindow>(m_windowEffectHelper, *m_robocopyViewModel)->Activate();
         m_robocopyViewModel->Start();
     }
 }

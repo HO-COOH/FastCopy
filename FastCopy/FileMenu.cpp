@@ -85,17 +85,15 @@ namespace winrt::FastCopy::implementation
 		item.Text(std::move(buf)); //dwTypeData has additional '&' that needs to be removed, see Files ShellContextMenuHelper.cs LoadMenuFlyoutItem() function
 
 
-		item.Click([this](auto self, ...) {
-			auto const id = winrt::unbox_value<decltype(m_menuData.size())>(self.as<winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem>().Tag());
-			auto const& data = m_menuData[id];
+		item.Click([this, menuId = menuItemInfo.wID - 1](auto self, ...) {
 			CMINVOKECOMMANDINFOEX invokeInfo
 			{
 				.cbSize = sizeof(invokeInfo),
-				.lpVerb = reinterpret_cast<decltype(invokeInfo.lpVerb)>(MAKEINTRESOURCEW(data.menuId)),
+				.lpVerb = reinterpret_cast<decltype(invokeInfo.lpVerb)>(MAKEINTRESOURCEW(menuId)),
 				.nShow = SW_SHOWNORMAL,
 			};
 			m_menu->InvokeCommand(reinterpret_cast<CMINVOKECOMMANDINFO*>(&invokeInfo));
-			});
+		});
 
 		if (auto source = GetIconFromWin32Menu(menuItemInfo.hbmpItem))
 		{
@@ -103,7 +101,6 @@ namespace winrt::FastCopy::implementation
 			icon.Source(source);
 			item.Icon(icon);
 		}
-		item.Tag(winrt::box_value(m_menuData.size()));
 		return item;
 	}
 
@@ -159,9 +156,6 @@ namespace winrt::FastCopy::implementation
 				}
 				if (auto flyoutItem = makeMenuFlyout(menuItemInfo))
 					items.push_back(flyoutItem);
-				std::wstring command(100, {});
-				m_menu->GetCommandString(menuItemInfo.wID - 1, GCS_VERB, nullptr, reinterpret_cast<char*>(command.data()), command.size());
-				m_menuData.push_back(MenuData{ .menuId = menuItemInfo.wID - 1, .verb = std::move(command) });
 			}
 		}
 
