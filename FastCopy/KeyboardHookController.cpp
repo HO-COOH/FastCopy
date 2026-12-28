@@ -58,6 +58,7 @@ namespace KeyboardHookController
 
         std::filesystem::path hookPath{ modulePath };
         auto const workingDir = hookPath.parent_path();
+        hookPath.replace_filename(L"FastCopyKeyboardHook.exe");
 
         STARTUPINFOW startupInfo{ sizeof(startupInfo) };
         wil::unique_process_information processInfo;
