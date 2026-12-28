@@ -10,7 +10,7 @@
     Title="{x:Bind ViewModel.OperationString}"
     Closed="WindowEx_Closed"
     ExtendsContentIntoTitleBar="True"
-    Icon="Assets/Main.ico"
+    Icon="{x:Bind local:CopyDialogWindow.GetOperationIconForTheme(ViewModel, essential:ThemeSettings.Instance.SystemUsesLightTheme), Mode=OneWay}"
     IsMaximizable="False"
     IsMinimizable="True"
     IsResizable="False"
@@ -145,39 +145,94 @@
                                     </ToolTipService.ToolTip>
                                 </local:FileIcon>
                                 <StackPanel Orientation="Vertical">
-                                    <local:TilesControl>
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Border Background="#2cff006f" Style="{StaticResource TimeLabelBorderStyle}">
-                                                <TextBlock
-                                                    x:Uid="CreateTimeAbbreviation"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    FontSize="10"
-                                                    Foreground="Red" />
-                                            </Border>
-                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(CreateTime)}" />
-                                        </StackPanel>
+                                    <!--  The three file times cycle every 3 s: a strip of tiles (the last one repeats the first, so the wrap is seamless)  -->
+                                    <Grid Height="20">
+                                        <Grid.Clip>
+                                            <RectangleGeometry Rect="0,0,1000,20" />
+                                        </Grid.Clip>
+                                        <StackPanel x:Name="TimeTileStrip">
+                                            <StackPanel.RenderTransform>
+                                                <TranslateTransform />
+                                            </StackPanel.RenderTransform>
+                                            <StackPanel.Triggers>
+                                                <EventTrigger>
+                                                    <BeginStoryboard>
+                                                        <Storyboard RepeatBehavior="Forever">
+                                                            <DoubleAnimationUsingKeyFrames
+                                                                Storyboard.TargetName="TimeTileStrip"
+                                                                Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                Duration="0:0:9">
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:2.7" Value="0" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:3" Value="-20" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:5.7" Value="-20" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:6" Value="-40" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:8.7" Value="-40" />
+                                                                <LinearDoubleKeyFrame KeyTime="0:0:9" Value="-60" />
+                                                            </DoubleAnimationUsingKeyFrames>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </EventTrigger>
+                                            </StackPanel.Triggers>
 
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Border Background="#2c00ff30" Style="{StaticResource TimeLabelBorderStyle}">
-                                                <TextBlock
-                                                    x:Uid="LastAccessTimeAbbreviation"
-                                                    Foreground="Green"
-                                                    Style="{StaticResource TimeLabelTextStyle}" />
-                                            </Border>
-                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(LastAccessTime)}" />
-                                        </StackPanel>
+                                            <StackPanel
+                                                Height="20"
+                                                Orientation="Horizontal"
+                                                Spacing="5">
+                                                <Border Background="#2cff006f" Style="{StaticResource TimeLabelBorderStyle}">
+                                                    <TextBlock
+                                                        x:Uid="CreateTimeAbbreviation"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="10"
+                                                        Foreground="Red" />
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(CreateTime)}" />
+                                            </StackPanel>
 
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <Border Background="#2c0000ff" Style="{StaticResource TimeLabelBorderStyle}">
-                                                <TextBlock
-                                                    x:Uid="LastWriteTimeAbbreviation"
-                                                    Foreground="Blue"
-                                                    Style="{StaticResource TimeLabelTextStyle}" />
-                                            </Border>
-                                            <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(LastWriteTime)}" />
+                                            <StackPanel
+                                                Height="20"
+                                                Orientation="Horizontal"
+                                                Spacing="5">
+                                                <Border Background="#2c00ff30" Style="{StaticResource TimeLabelBorderStyle}">
+                                                    <TextBlock
+                                                        x:Uid="LastAccessTimeAbbreviation"
+                                                        Foreground="#20ff20"
+                                                        Style="{StaticResource TimeLabelTextStyle}" />
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(LastAccessTime)}" />
+                                            </StackPanel>
+
+                                            <StackPanel
+                                                Height="20"
+                                                Orientation="Horizontal"
+                                                Spacing="5">
+                                                <Border Background="#2c0000ff" Style="{StaticResource TimeLabelBorderStyle}">
+                                                    <TextBlock
+                                                        x:Uid="LastWriteTimeAbbreviation"
+                                                        Foreground="#5050ff"
+                                                        Style="{StaticResource TimeLabelTextStyle}" />
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(LastWriteTime)}" />
+                                            </StackPanel>
+
+                                            <!--  Repeat of the first tile so the wrap-around is seamless  -->
+                                            <StackPanel
+                                                Height="20"
+                                                Orientation="Horizontal"
+                                                Spacing="5">
+                                                <Border Background="#2cff006f" Style="{StaticResource TimeLabelBorderStyle}">
+                                                    <TextBlock
+                                                        x:Uid="CreateTimeAbbreviation"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="10"
+                                                        Foreground="Red" />
+                                                </Border>
+                                                <TextBlock VerticalAlignment="Center" Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertDateTime(CreateTime)}" />
+                                            </StackPanel>
                                         </StackPanel>
-                                    </local:TilesControl>
+                                    </Grid>
 
                                     <TextBlock Text="{x:Bind local:ReadableUnitConverterWinRT.ConvertSize(Bytes)}" />
                                 </StackPanel>

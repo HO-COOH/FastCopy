@@ -13,7 +13,6 @@ namespace winrt::FastCopy::implementation
         void File(winrt::FastCopy::FileInfoViewModel const& value);
 
     private:
-        winrt::FastCopy::FileInfoViewModel m_fileInfo{ nullptr };
         winrt::FastCopy::implementation::FileInfoViewModel* m_fileInfoImpl{ nullptr };
 
         winrt::com_ptr<IContextMenu> m_menu;

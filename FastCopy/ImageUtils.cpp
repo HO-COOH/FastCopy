@@ -7,14 +7,12 @@
 #include <ShObjIdl_core.h>
 #include "PathUtils.h"
 #include "GdiplusInitializer.h"
+#include <wil/resource.h>
 
 winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBitmap(HBITMAP hBitmap, HBITMAP hMask)
 {
-	// Get the screen DC
-	HDC dc = GetDC(NULL);
-
 	// Get icon size info
-	BITMAP bm = { 0 };
+	BITMAP bm{};
 	GetObject(hBitmap, sizeof(BITMAP), &bm);
 	if (bm.bmWidth == 0 || bm.bmHeight == 0)
 		return nullptr;
@@ -36,7 +34,10 @@ winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBi
 	// Extract the color bitmap
 	int nBits = bm.bmWidth * bm.bmHeight;
 	auto colorBits = std::make_unique<int32_t[]>(nBits);
-	GetDIBits(dc, hBitmap, 0, bm.bmHeight, colorBits.get(), &bmi, DIB_RGB_COLORS);
+
+	// Get the screen DC
+	auto dc = wil::GetDC(nullptr);
+	GetDIBits(dc.get(), hBitmap, 0, bm.bmHeight, colorBits.get(), &bmi, DIB_RGB_COLORS);
 
 	// Check whether the color bitmap has an alpha channel.
 	BOOL hasAlpha = FALSE;
@@ -51,7 +52,7 @@ winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBi
 	if (!hasAlpha) {
 		// Extract the mask bitmap
 		int32_t* maskBits = new int32_t[nBits];
-		GetDIBits(dc, hMask, 0, bm.bmHeight, maskBits, &bmi, DIB_RGB_COLORS);
+		GetDIBits(dc.get(), hMask, 0, bm.bmHeight, maskBits, &bmi, DIB_RGB_COLORS);
 		// Copy the mask alphas into the color bits
 		for (int i = 0; i < nBits; i++) {
 			if (maskBits[i] == 0) {
@@ -61,30 +62,20 @@ winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap HBitmapToWriteableBi
 		delete[] maskBits;
 	}
 
-	// Release DC and GDI bitmaps
-	ReleaseDC(NULL, dc);
-	DeleteObject(hBitmap);
-	if (hMask != NULL)
-		DeleteObject(hMask);
-
-
+	winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap bitmap{ bm.bmWidth, bm.bmHeight };
+	auto buffer = bitmap.PixelBuffer();
+	auto pBuffer = buffer.data();
+	for (int i = 0; i < nBits; i++)
 	{
-		winrt::Microsoft::UI::Xaml::Media::Imaging::WriteableBitmap bitmap{ bm.bmWidth, bm.bmHeight };
-		auto buffer = bitmap.PixelBuffer();
-		auto pBuffer = buffer.data();
-		for (int i = 0; i < nBits; i++)
-		{
-			*pBuffer = colorBits[i] & 0xff; ++pBuffer;
-			*pBuffer = (colorBits[i] >> 8) & 0xff; ++pBuffer;
-			*pBuffer = (colorBits[i] >> 16) & 0xff; ++pBuffer;
-			*pBuffer = (colorBits[i] >> 24) & 0xff;
+		*pBuffer = colorBits[i] & 0xff; ++pBuffer;
+		*pBuffer = (colorBits[i] >> 8) & 0xff; ++pBuffer;
+		*pBuffer = (colorBits[i] >> 16) & 0xff; ++pBuffer;
+		*pBuffer = (colorBits[i] >> 24) & 0xff;
 
-			if (i != nBits - 1) ++pBuffer;
-		}
-		return bitmap;
+		if (i != nBits - 1) ++pBuffer;
 	}
+	return bitmap;
 }
-
 
 winrt::Microsoft::UI::Xaml::Media::ImageSource GetIconFromWin32Menu(HBITMAP menuItemInfoBitmap)
 {
@@ -108,7 +99,7 @@ winrt::Microsoft::UI::Xaml::Media::ImageSource GetIconFromWin32Menu(HBITMAP menu
 	Gdiplus::Graphics* gr = Gdiplus::Graphics::FromImage(&clone);
 	gr->DrawImage(&tmp, bmBounds);
 
-	HBITMAP hbitmap{};
+	wil::unique_hbitmap hbitmap;
 	clone.GetHBITMAP(c, &hbitmap);
-	return HBitmapToWriteableBitmap(hbitmap);
+	return HBitmapToWriteableBitmap(hbitmap.get());
 }

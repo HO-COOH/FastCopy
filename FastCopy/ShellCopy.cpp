@@ -15,20 +15,28 @@ namespace ShellCopy
 			memcmp(path[0], path[1], sizeof(path[0])) == 0;
 	}
 
-	bool Move(std::wstring_view source, std::wstring_view destination)
+	HRESULT Move(std::wstring_view source, std::wstring_view destination)
 	{
 		try 
 		{
 			auto pfo = winrt::create_instance<IFileOperation>(CLSID_FileOperation);
-			winrt::check_hresult(pfo->SetOperationFlags(FOF_NO_UI));
+			if (auto hr = pfo->SetOperationFlags(FOF_NO_UI); FAILED(hr))
+				return hr;
 
 			winrt::com_ptr<IShellItem> psiFrom = CreateItemFromParsingName(source.data()),
 				psiDest = CreateItemFromParsingName(destination.data());
-			winrt::check_hresult(pfo->MoveItem(psiFrom.get(), psiDest.get(), nullptr, nullptr));
-			winrt::check_hresult(pfo->PerformOperations());
-		}
-		catch (...) { return false; }
 
-        return true;
+			if (auto const hr = pfo->MoveItem(psiFrom.get(), psiDest.get(), nullptr, nullptr); FAILED(hr))
+				return hr;
+
+			if (auto const hr = pfo->PerformOperations(); FAILED(hr))
+				return hr;
+
+			return S_OK;
+		}
+		catch (winrt::hresult_error const& e)
+		{
+			return e.code();
+		}
 	}
 }

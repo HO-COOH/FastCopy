@@ -46,9 +46,6 @@
     <Midl Include="SettingsViewModel.idl">
       <Filter>ViewModel\Settings</Filter>
     </Midl>
-    <Midl Include="TilesControl.idl">
-      <Filter>Views\Controls</Filter>
-    </Midl>
     <Midl Include="TaskbarControl.idl">
       <Filter>Utils\SystemIntegration</Filter>
     </Midl>

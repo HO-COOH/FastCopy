@@ -11,6 +11,6 @@ namespace ShellCopy
 	/**
 	 * @brief Use COM api to move file
 	 */
-	bool Move(std::wstring_view source, std::wstring_view destination);
+	HRESULT Move(std::wstring_view source, std::wstring_view destination);
 };
 

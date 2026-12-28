@@ -4,7 +4,7 @@
 
 class JobObject
 {
-	wil::unique_handle m_jobObject{ CreateJobObject(nullptr, nullptr) };
+	wil::unique_handle m_jobObject{ CreateJobObjectW(nullptr, nullptr) };
 public:
 	JobObject();
 	JobObject& operator<<(HANDLE processHandle);

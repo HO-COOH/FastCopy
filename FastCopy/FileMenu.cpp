@@ -39,13 +39,12 @@ namespace winrt::FastCopy::implementation
 {
 	winrt::FastCopy::FileInfoViewModel FileMenu::File()
 	{
-		return m_fileInfo;
+		return *m_fileInfoImpl;
 	}
 
 	void FileMenu::File(winrt::FastCopy::FileInfoViewModel const& value)
 	{
-		m_fileInfo = value;
-		m_fileInfoImpl = winrt::get_self<FileInfoViewModel>(m_fileInfo);
+		m_fileInfoImpl = winrt::get_self<FileInfoViewModel>(value);
 
 
 		auto flyoutItems = Items();
@@ -108,7 +107,7 @@ namespace winrt::FastCopy::implementation
 	{
 		auto const itemCount = GetMenuItemCount(menu);
 		std::vector<winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItemBase> items;
-		items.reserve(items.size() + itemCount);
+		items.reserve(itemCount);
 
 		MENUITEMINFO menuItemInfo
 		{
@@ -136,27 +135,22 @@ namespace winrt::FastCopy::implementation
 				continue;
 			}
 
-			std::wstring_view itemName{ buffer };
-			if (itemName == L"FastCopy")
+			if (std::wstring_view itemName{ buffer }; itemName.empty() || itemName == L"FastCopy")
 				continue;
 
-			if (!itemName.empty() && m_menu)
+			if (menuItemInfo.hSubMenu)
 			{
-				if (menuItemInfo.hSubMenu)
-				{
-					hasSubItem = true;
-					winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutSubItem subItem;
-					std::wstring subItemText{ buffer };
-					if (auto keyboardAccelerator = getKeyboardAccelerator(subItemText))
-						subItem.KeyboardAccelerators().Append(keyboardAccelerator);
-					subItem.Text(std::move(subItemText));
-					subItem.Items().ReplaceAll(menuFlyoutFromHMenu(menuItemInfo.hSubMenu));
-					items.push_back(subItem);
-					continue;
-				}
-				if (auto flyoutItem = makeMenuFlyout(menuItemInfo))
-					items.push_back(flyoutItem);
+				hasSubItem = true;
+				winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutSubItem subItem;
+				std::wstring subItemText{ buffer };
+				if (auto keyboardAccelerator = getKeyboardAccelerator(subItemText))
+					subItem.KeyboardAccelerators().Append(keyboardAccelerator);
+				subItem.Text(std::move(subItemText));
+				subItem.Items().ReplaceAll(menuFlyoutFromHMenu(menuItemInfo.hSubMenu));
+				items.push_back(subItem);
+				continue;
 			}
+			items.push_back(makeMenuFlyout(menuItemInfo));
 		}
 
 		//set style
