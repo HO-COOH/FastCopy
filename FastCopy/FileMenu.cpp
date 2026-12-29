@@ -11,6 +11,7 @@
 #include "ImageUtils.h"
 #include "CopyDialogWindow.xaml.h"
 #include "PathUtils.h"
+#include <PackageConfig.h>
 
 static winrt::Microsoft::UI::Xaml::Input::KeyboardAccelerator getKeyboardAccelerator(std::wstring& menuText)
 {
@@ -37,6 +38,11 @@ static winrt::Microsoft::UI::Xaml::Input::KeyboardAccelerator getKeyboardAcceler
 
 namespace winrt::FastCopy::implementation
 {
+	FileMenu::FileMenu()
+	{
+		Opening([this](auto&&...) { populate();});
+	}
+
 	winrt::FastCopy::FileInfoViewModel FileMenu::File()
 	{
 		return *m_fileInfoImpl;
@@ -44,33 +50,46 @@ namespace winrt::FastCopy::implementation
 
 	void FileMenu::File(winrt::FastCopy::FileInfoViewModel const& value)
 	{
-		m_fileInfoImpl = winrt::get_self<FileInfoViewModel>(value);
+		if (std::exchange(m_fileInfoImpl, value ? winrt::get_self<FileInfoViewModel>(value) : nullptr))
+		{
+			//m_fileInfoImpl was not null before, clean up items
+			m_menu = nullptr;
+			Items().Clear();
+		}
+	}
 
+	void FileMenu::populate()
+	{
+		if (!m_fileInfoImpl)
+			return;
 
 		auto flyoutItems = Items();
 		if (flyoutItems.Size() != 0)
 			return;
 
-		winrt::com_ptr<IShellItem> item = CreateItemFromParsingName(m_fileInfoImpl->Path().data()), folderItem;
-		item->GetParent(folderItem.put());
+		try
+		{
+			auto item = CreateItemFromParsingName(m_fileInfoImpl->Path().data());
+			winrt::com_ptr<IShellItem> folderItem;
+			winrt::check_hresult(item->GetParent(folderItem.put()));
 
-		winrt::com_ptr<IShellFolder> folder;
-		folderItem->BindToHandler(nullptr, BHID_SFObject, IID_PPV_ARGS(folder.put()));
+			winrt::com_ptr<IShellFolder> folder;
+			winrt::check_hresult(folderItem->BindToHandler(nullptr, BHID_SFObject, IID_PPV_ARGS(folder.put())));
 
+			wil::unique_cotaskmem_ptr<ITEMIDLIST> child;
+			winrt::check_hresult(SHGetIDListFromObject(item.get(), wil::out_param(child)));
+			PCUITEMID_CHILD last = ILFindLastID(child.get());
 
-		LPITEMIDLIST child{ };
+			winrt::check_hresult(folder->GetUIObjectOf(nullptr, 1, &last, IID_IContextMenu, nullptr, m_menu.put_void()));
 
-		SHGetIDListFromObject(item.get(), &child);
-		auto last = ILFindLastID(child);
-
-		LPCITEMIDLIST idl[2]{ last };
-
-		winrt::check_hresult(folder->GetUIObjectOf(NULL, 1, &idl[0], IID_IContextMenu, nullptr, m_menu.put_void()));
-
-		wil::unique_hmenu hMenu{ CreatePopupMenu() };
-		m_menu->QueryContextMenu(hMenu.get(), 0, 1, 0x7fff, CMF_NORMAL);
-
-		flyoutItems.ReplaceAll(menuFlyoutFromHMenu(hMenu.get()));
+			wil::unique_hmenu hMenu{ CreatePopupMenu() };
+			winrt::check_hresult(m_menu->QueryContextMenu(hMenu.get(), 0, 1, 0x7fff, CMF_NORMAL));
+			flyoutItems.ReplaceAll(menuFlyoutFromHMenu(hMenu.get()));
+		}
+		catch (...)
+		{
+			m_menu = nullptr;
+		}
 	}
 
 	winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem FileMenu::makeMenuFlyout(MENUITEMINFO const& menuItemInfo)
@@ -135,7 +154,8 @@ namespace winrt::FastCopy::implementation
 				continue;
 			}
 
-			if (std::wstring_view itemName{ buffer }; itemName.empty() || itemName == L"FastCopy")
+			//Our own shell extension's root entry, its title is FastCopyRootCommand::GetTitle()
+			if (std::wstring_view itemName{ buffer }; itemName.empty() || itemName == PackageConfig::PackageName)
 				continue;
 
 			if (menuItemInfo.hSubMenu)

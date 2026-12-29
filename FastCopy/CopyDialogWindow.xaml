@@ -34,6 +34,8 @@
                         </ResourceDictionary>
                     </ResourceDictionary.ThemeDictionaries>
 
+                    <essential:DelayWindowCloseWorkaround x:Name="DelayClose" Window="{x:Bind Window}" />
+
                     <Style x:Key="HeaderTextStyle" TargetType="TextBlock">
                         <Setter Property="FontSize" Value="24" />
                     </Style>

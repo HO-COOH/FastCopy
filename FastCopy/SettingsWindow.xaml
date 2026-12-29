@@ -27,6 +27,7 @@
         </Grid.Background>
 
         <Grid.Resources>
+            <essential:DelayWindowCloseWorkaround x:Name="DelayClose" Window="{x:Bind Window}" />
             <essential:ModernStandardWindowContextMenu x:Name="WindowContextMenu" Window="{x:Bind Window}" />
             <Style x:Key="RenameSuffixTextBoxStyle" TargetType="TextBox">
                 <Setter Property="Foreground" Value="{ThemeResource TextControlForeground}" />

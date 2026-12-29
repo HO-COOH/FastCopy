@@ -9,6 +9,8 @@ namespace winrt::FastCopy::implementation
 
     struct FileMenu : FileMenuT<FileMenu>
     {
+        FileMenu();
+
         winrt::FastCopy::FileInfoViewModel File();
         void File(winrt::FastCopy::FileInfoViewModel const& value);
 
@@ -21,6 +23,7 @@ namespace winrt::FastCopy::implementation
             HMENU menu
         );
 
+        void populate();
         winrt::Microsoft::UI::Xaml::Controls::MenuFlyoutItem makeMenuFlyout(MENUITEMINFO const& menuItemInfo);
     };
 }
