@@ -26,11 +26,42 @@
                             <SolidColorBrush x:Key="DestinationTextBrush" Color="LightGreen" />
                             <Color x:Key="DuplicateFilenameColor">#6ccb5f</Color>
                             <Color x:Key="SeperatorLineColor">#d9d9d9</Color>
+                            <!--  Uncheck pointer over  -->
+                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPointerOver" ResourceKey="ButtonBackground" />
+                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
+
+                            <!--  Checked pointer over  -->
+                            <StaticResource x:Key="CheckBoxBackgroundCheckedPointerOver" ResourceKey="ButtonBackground" />
+                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
+
+                            <!--  Unchecked pressed  -->
+                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPressed" ResourceKey="ButtonBackgroundPressed" />
+                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
+
+                            <!--  Checked pressed  -->
+                            <StaticResource x:Key="CheckBoxBackgroundCheckedPressed" ResourceKey="ButtonBackgroundPressed" />
+                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
                         </ResourceDictionary>
                         <ResourceDictionary x:Key="Light">
                             <SolidColorBrush x:Key="DestinationTextBrush" Color="DarkGreen" />
                             <Color x:Key="DuplicateFilenameColor">#36652f</Color>
                             <Color x:Key="SeperatorLineColor">#2f2f2f</Color>
+
+                            <!--  Uncheck pointer over  -->
+                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPointerOver" ResourceKey="ButtonBackground" />
+                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
+
+                            <!--  Checked pointer over  -->
+                            <StaticResource x:Key="CheckBoxBackgroundCheckedPointerOver" ResourceKey="ButtonBackground" />
+                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
+
+                            <!--  Unchecked pressed  -->
+                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPressed" ResourceKey="ButtonBackgroundPressed" />
+                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
+
+                            <!--  Checked pressed  -->
+                            <StaticResource x:Key="CheckBoxBackgroundCheckedPressed" ResourceKey="ButtonBackgroundPressed" />
+                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
                         </ResourceDictionary>
                     </ResourceDictionary.ThemeDictionaries>
 
@@ -90,62 +121,21 @@
                             Margin="0,4,0,0"
                             IsChecked="{x:Bind Selected, Mode=TwoWay}"
                             IsRightTapEnabled="True"
+                            PointerEntered="CheckBox_PointerEntered"
                             Style="{StaticResource ButtonCheckBoxStyle}">
-                            <CheckBox.Resources>
-                                <ResourceDictionary>
-                                    <ResourceDictionary.ThemeDictionaries>
-                                        <ResourceDictionary x:Key="Default">
-                                            <!--  Uncheck pointer over  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPointerOver" ResourceKey="ButtonBackground" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
-
-                                            <!--  Checked pointer over  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundCheckedPointerOver" ResourceKey="ButtonBackground" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
-
-                                            <!--  Unchecked pressed  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPressed" ResourceKey="ButtonBackgroundPressed" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
-
-                                            <!--  Checked pressed  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundCheckedPressed" ResourceKey="ButtonBackgroundPressed" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
-                                        </ResourceDictionary>
-
-                                        <ResourceDictionary x:Key="Light">
-                                            <!--  Uncheck pointer over  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPointerOver" ResourceKey="ButtonBackground" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
-
-                                            <!--  Checked pointer over  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundCheckedPointerOver" ResourceKey="ButtonBackground" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPointerOver" ResourceKey="ButtonBorderBrushPointerOver" />
-
-                                            <!--  Unchecked pressed  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundUncheckedPressed" ResourceKey="ButtonBackgroundPressed" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushUncheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
-
-                                            <!--  Checked pressed  -->
-                                            <StaticResource x:Key="CheckBoxBackgroundCheckedPressed" ResourceKey="ButtonBackgroundPressed" />
-                                            <StaticResource x:Key="CheckBoxBorderBrushCheckedPressed" ResourceKey="ButtonBorderBrushPressed" />
-                                        </ResourceDictionary>
-                                    </ResourceDictionary.ThemeDictionaries>
-                                </ResourceDictionary>
-                            </CheckBox.Resources>
                             <CheckBox.ContextFlyout>
                                 <local:FileMenu File="{x:Bind}" />
                             </CheckBox.ContextFlyout>
+                            <ToolTipService.ToolTip>
+                                <ToolTip>
+                                    <ItemsControl ItemTemplate="{StaticResource FileTooltipTemplate}" />
+                                </ToolTip>
+                            </ToolTipService.ToolTip>
                             <StackPanel Orientation="Horizontal">
                                 <local:FileIcon
                                     Width="48"
                                     Height="48"
-                                    Path="{x:Bind Path}">
-                                    <ToolTipService.ToolTip>
-                                        <ToolTip>
-                                            <ItemsControl ItemTemplate="{StaticResource FileTooltipTemplate}" ItemsSource="{x:Bind tooltipInfo}" />
-                                        </ToolTip>
-                                    </ToolTipService.ToolTip>
-                                </local:FileIcon>
+                                    Path="{x:Bind Path}" />
                                 <StackPanel Orientation="Vertical">
                                     <!--  The three file times cycle every 3 s: a strip of tiles (the last one repeats the first, so the wrap is seamless)  -->
                                     <Grid Height="20">
@@ -1409,12 +1399,12 @@
                                             Text="{x:Bind File1.Filename}" />
                                     </StackPanel>
 
-                                    <ContentControl
+                                    <ContentPresenter
                                         Grid.Row="1"
                                         Grid.Column="0"
                                         Content="{x:Bind File1}"
                                         ContentTemplate="{StaticResource FileInfoControlTemplate}" />
-                                    <ContentControl
+                                    <ContentPresenter
                                         Grid.Row="1"
                                         Grid.Column="1"
                                         Content="{x:Bind File2}"

@@ -142,4 +142,14 @@ namespace winrt::FastCopy::implementation
             default: return L"Assets/Main.ico";
         }
     }
+
+    void CopyDialogWindow::CheckBox_PointerEntered(winrt::Windows::Foundation::IInspectable const& sender, winrt::Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const& e)
+    {
+        auto checkbox = sender.as<winrt::Microsoft::UI::Xaml::Controls::CheckBox>();
+        auto tooltip = winrt::Microsoft::UI::Xaml::Controls::ToolTipService::GetToolTip(checkbox).as<winrt::Microsoft::UI::Xaml::Controls::ToolTip>();
+        auto viewModel = checkbox.DataContext().as<winrt::FastCopy::FileInfoViewModel>();
+        auto itemsControl = tooltip.Content().as<winrt::Microsoft::UI::Xaml::Controls::ItemsControl>();
+        if (auto source = viewModel.tooltipInfo(); itemsControl.ItemsSource() != source)
+            itemsControl.ItemsSource(source);
+    }
 }

@@ -4,12 +4,7 @@
 #include "FileInfoViewModel.g.cpp"
 #endif
 
-#include <filesystem>
 #include <Propkey.h>   // PKEY_* constants
-#include <shellapi.h>
-#include <atlbase.h>
-#include <ShlObj_core.h>
-#include <wil/com.h>
 #include "ShellItem2.h"
 #include "PropertyDescription.h"
 #include "RobocopyViewModel.h"
@@ -20,7 +15,6 @@ namespace winrt::FastCopy::implementation
 	FileInfoViewModel::FileInfoViewModel(std::wstring_view path, bool isSource, RobocopyViewModel& robocopyViewModel) :
 		WinRTFileInfo{ path },
 		m_path{ path }, 
-		m_shellItem{ m_path.data() },
 		m_isSource{ isSource },
 		m_robocopyViewModel{ robocopyViewModel }
 	{
@@ -38,7 +32,8 @@ namespace winrt::FastCopy::implementation
 
 	winrt::hstring FileInfoViewModel::Description()
 	{
-		return m_shellItem.GetString(PKEY_ItemTypeText).get();
+		//this is only used in confirm delete window, not in copy dialog, so we construct ShellItem2 lazily
+		return ShellItem2{ m_path.data() }.GetString(PKEY_ItemTypeText).get();
 	}
 
 	void FileInfoViewModel::Selected(bool value)
@@ -62,6 +57,9 @@ namespace winrt::FastCopy::implementation
 
 	winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable> FileInfoViewModel::tooltipInfo()
 	{
+		if (m_tooltipInfo)
+			return m_tooltipInfo;
+
 		static std::array propertyDescription
 		{
 			std::pair{ PKEY_FileDescription, winrt::hstring{ PropertyDescription{ PKEY_FileDescription }.GetDisplayName().get() } },
@@ -70,19 +68,21 @@ namespace winrt::FastCopy::implementation
 			std::pair{ PKEY_Copyright, winrt::hstring{ PropertyDescription{ PKEY_Copyright }.GetDisplayName().get() } }
 		};
 
-		std::vector<winrt::Windows::Foundation::IInspectable> m_tooltipInfo;
-		m_tooltipInfo.reserve(propertyDescription.size());
+		ShellItem2 shellItem{ m_path.data() };
+		std::vector<winrt::Windows::Foundation::IInspectable> tooltipInfo;
+		tooltipInfo.reserve(propertyDescription.size());
 		for (auto const& [key, description] : propertyDescription)
 		{
-			auto value = m_shellItem.GetString(key);
+			auto value = shellItem.GetString(key);
 			if (!value)
 				continue;
 
-			m_tooltipInfo.push_back(winrt::make<ExtendedFileInfo>( 
+			tooltipInfo.emplace_back(winrt::make<ExtendedFileInfo>(
 				description,
 				value.get() 
 			));
 		}
-		return winrt::single_threaded_vector(std::move(m_tooltipInfo));
+		m_tooltipInfo = winrt::single_threaded_vector(std::move(tooltipInfo));
+		return m_tooltipInfo;
 	}
 }

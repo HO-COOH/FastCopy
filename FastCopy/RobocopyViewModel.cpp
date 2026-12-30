@@ -522,8 +522,8 @@ namespace winrt::FastCopy::implementation
 							dstConflictPath = (currentDestDir.empty() ? status.m_destRootDir : Utf8ToPath(currentDestDir)) / conflictPath;
 						}
 
-						Global::UIThread.TryEnqueue([this, srcStr = srcConflictPath.wstring(), dstStr = dstConflictPath.wstring()]() mutable {
-							m_duplicateFiles->Append(winrt::make_self<FileCompareViewModel>(srcStr, dstStr, *this));
+						Global::UIThread.TryEnqueue([this, duplicate = winrt::make_self<FileCompareViewModel>(srcConflictPath.native(), dstConflictPath.native(), *this)]() mutable {
+							m_duplicateFiles->Append(std::move(duplicate));
 						});
 						m_hasDuplicates.store(true, std::memory_order_seq_cst);
 					},
