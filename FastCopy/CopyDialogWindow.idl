@@ -10,5 +10,6 @@ namespace FastCopy
         static Double PercentConvert(Double value);
         static String GetTextFromKeyboardAccelerators(Windows.Foundation.Collections.IVector<Microsoft.UI.Xaml.Input.KeyboardAccelerator> keys);
         static String GetOperationIconForTheme(RobocopyViewModel viewModel, Boolean systemUseLightTheme);
+        static Boolean IsNonZero(UInt32 value);
     }
 }

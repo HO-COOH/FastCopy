@@ -18,7 +18,7 @@ namespace winrt::FastCopy::implementation
         
         winrt::FastCopy::FileInfoViewModel File1();
         winrt::FastCopy::FileInfoViewModel File2();
-    private:
+
         winrt::com_ptr<FileInfoViewModel> m_file1;
         winrt::com_ptr<FileInfoViewModel> m_file2;
     };

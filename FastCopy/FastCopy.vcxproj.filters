@@ -1,9 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Page Include="CopyDialogWindow.xaml">
-      <Filter>Views</Filter>
-    </Page>
     <Page Include="SpeedGraph.xaml">
       <Filter>Views\Controls</Filter>
     </Page>
@@ -27,6 +24,9 @@
     </Page>
     <Page Include="FolderIcon.xaml">
       <Filter>Views\Controls\Icons</Filter>
+    </Page>
+    <Page Include="CopyDialogWindow.xaml">
+      <Filter>Views\CopyDialogWindow</Filter>
     </Page>
   </ItemGroup>
   <ItemGroup>
@@ -165,6 +165,9 @@
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="CopyDialogWindowStateManager.cpp">
+      <Filter>Views\CopyDialogWindow</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -346,6 +349,9 @@
     </ClInclude>
     <ClInclude Include="ObservableVectorBase.hpp">
       <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="CopyDialogWindowStateManager.h">
+      <Filter>Views\CopyDialogWindow</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -635,6 +641,9 @@
     </Filter>
     <Filter Include="Views\Controls\Icons">
       <UniqueIdentifier>{a17ae3a2-40f7-4a19-8649-e0454130b45a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Views\CopyDialogWindow">
+      <UniqueIdentifier>{95055b47-526f-4caf-a872-5b98b9db390e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>

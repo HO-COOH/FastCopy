@@ -236,6 +236,7 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     <ClInclude Include="..\Public\ModulePath.h" />
     <ClInclude Include="..\Public\PropertyDescription.h" />
     <ClInclude Include="..\Public\ShellItem2.h" />
+    <ClInclude Include="CopyDialogWindowStateManager.h" />
     <ClInclude Include="ExtendedFileInfo.h">
       <DependentUpon>ExtendedFileInfo.idl</DependentUpon>
       <SubType>Code</SubType>
@@ -404,6 +405,7 @@ xcopy "$(SolutionDir)$(Platform)\$(Configuration)\FastCopy\RobocopyInjection.dll
     </ClCompile>
     <ClCompile Include="..\Public\PropertyDescription.cpp" />
     <ClCompile Include="..\Public\ShellItem2.cpp" />
+    <ClCompile Include="CopyDialogWindowStateManager.cpp" />
     <ClCompile Include="ExtendedFileInfo.cpp">
       <DependentUpon>ExtendedFileInfo.idl</DependentUpon>
       <SubType>Code</SubType>

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "CopyDialogWindow.g.h"
+#include "CopyDialogWindowStateManager.h"
 
 class WindowEffectHelper;
 
@@ -21,12 +22,6 @@ namespace winrt::FastCopy::implementation
 
         //The WindowSizeStates in CopyDialogWindow.xaml animate to these, keep them in sync
         constexpr static winrt::Windows::Graphics::SizeInt32 NormalSize{ 450, 120 };
-        constexpr static winrt::Windows::Graphics::SizeInt32 Sizes[]
-        {
-            { 540, 400 },   //1 duplicate
-            { 540, 495 },   //2 duplicates  
-            { 540, 595 }    //3+ duplicates
-        };
 
         static constexpr double PercentConvert(double value)
         {
@@ -42,11 +37,14 @@ namespace winrt::FastCopy::implementation
 
         static winrt::hstring GetTextFromKeyboardAccelerators(winrt::Windows::Foundation::Collections::IVector<winrt::Microsoft::UI::Xaml::Input::KeyboardAccelerator> const& keys);
         static winrt::hstring GetOperationIconForTheme(winrt::FastCopy::RobocopyViewModel const& viewModel, bool systemUseLightTheme);
+        constexpr static bool IsNonZero(uint32_t value) noexcept
+        {
+            return value;
+        }
     private:
-        bool m_showSpeedGraph = false;
 		WindowEffectHelper& m_windowEffectHelper;
 		RobocopyViewModel& m_viewModel;
-        //Picks the states of SpeedGraphStates, DuplicateFilesStates and WindowSizeStates together, as they depend on each other
+        CopyDialogWindowStateManager m_stateManager;
         void updateVisualStates();
     };
 }

@@ -728,6 +728,7 @@ namespace winrt::FastCopy::implementation
 		m_bytesPerSec = ReadableUnitConverter::Speed::BytesPerSec(diff.write, diff.duration);
 		raisePropertyChange(L"Speed");
 	}
+
 	winrt::Windows::Foundation::IReference<bool> RobocopyViewModel::UseSource()
 	{
 		if (m_useSourceCount == 0)
@@ -737,12 +738,17 @@ namespace winrt::FastCopy::implementation
 		else
 			return true;
 	}
+
 	void RobocopyViewModel::UseSource(winrt::Windows::Foundation::IReference<bool> value)
 	{
 		if (!value) return;
-		for (auto const selected = value.GetBoolean(); auto const& fileCompare : m_duplicateFiles->m_data)
-			fileCompare->File1().Selected(selected);
+
+		auto const selected = value.GetBoolean();
+		for (auto const& fileCompare : m_duplicateFiles->m_data)
+			fileCompare->m_file1->Selected(selected, false);
+		m_useSourceCount = selected ? m_duplicateFiles->Size() : 0;
 	}
+
 	winrt::Windows::Foundation::IReference<bool> RobocopyViewModel::UseDestination()
 	{
 		if (m_useDestinationCount == 0)
@@ -752,11 +758,15 @@ namespace winrt::FastCopy::implementation
 		else
 			return true;
 	}
+
 	void RobocopyViewModel::UseDestination(winrt::Windows::Foundation::IReference<bool> value)
 	{
 		if (!value) return;
-		for (auto const selected = value.GetBoolean(); auto const& fileCompare : m_duplicateFiles->m_data)
-			fileCompare->File2().Selected(selected);
+
+		auto const selected = value.GetBoolean();
+		for (auto const& fileCompare : m_duplicateFiles->m_data)
+			fileCompare->m_file2->Selected(selected, false);
+		m_useDestinationCount = selected ? m_duplicateFiles->Size() : 0;
 	}
 
 	void RobocopyViewModel::ConfirmDuplicates()
@@ -769,8 +779,8 @@ namespace winrt::FastCopy::implementation
 		while (handled < duplicates.size() && m_processPool.GetState() == ProcessState::Running)
 		{
 			auto const& duplicate = duplicates[handled];
-			auto file1 = winrt::get_self<FileInfoViewModel>(duplicate->File1());
-			auto file2 = winrt::get_self<FileInfoViewModel>(duplicate->File2());
+			auto& file1 = duplicate->m_file1;
+			auto& file2 = duplicate->m_file2;
 			auto const file1Selected = file1->Selected();
 			auto const file2Selected = file2->Selected();
 

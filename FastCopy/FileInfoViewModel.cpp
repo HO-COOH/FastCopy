@@ -36,23 +36,27 @@ namespace winrt::FastCopy::implementation
 		return ShellItem2{ m_path.data() }.GetString(PKEY_ItemTypeText).get();
 	}
 
-	void FileInfoViewModel::Selected(bool value)
+	void FileInfoViewModel::Selected(bool value, bool raisePropertyChangeToOutterViewModel)
 	{
 		if (std::exchange(m_selected, value) == value)
 			return;
 
 		raisePropertyChange(L"Selected");
-		value ?
-			(
-				m_isSource ?
-					m_robocopyViewModel.AddSource() :
-					m_robocopyViewModel.AddDestination()
-			) :
-			(
-				m_isSource ?
-				m_robocopyViewModel.RemoveSource() :
-				m_robocopyViewModel.RemoveDestination()
-			);
+
+		if(raisePropertyChangeToOutterViewModel)
+		{ 
+			value ?
+				(
+					m_isSource ?
+						m_robocopyViewModel.AddSource() :
+						m_robocopyViewModel.AddDestination()
+				) :
+				(
+					m_isSource ?
+					m_robocopyViewModel.RemoveSource() :
+					m_robocopyViewModel.RemoveDestination()
+				);
+		}
 	}
 
 	winrt::Windows::Foundation::Collections::IVector<winrt::Windows::Foundation::IInspectable> FileInfoViewModel::tooltipInfo()

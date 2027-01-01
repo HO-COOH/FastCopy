@@ -16,7 +16,7 @@ namespace winrt::FastCopy::implementation
 
         winrt::hstring Description();
 
-        void Selected(bool value);
+        void Selected(bool value, bool raisePropertyChangeToOutterViewModel = true);
         constexpr bool Selected() const noexcept 
         { 
             return m_selected; 

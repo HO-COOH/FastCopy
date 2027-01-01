@@ -71,6 +71,7 @@ namespace winrt::FastCopy::implementation
 
         TaskFile m_recordFile;
         std::filesystem::path const m_destination;
+        winrt::com_ptr<DuplicateFileList> m_duplicateFiles = winrt::make_self<DuplicateFileList>();
     private:
         double m_bytesPerSec{};
 
@@ -117,6 +118,5 @@ namespace winrt::FastCopy::implementation
         void abortWithError(std::string_view message);
 
         void raiseProgressChange();
-        winrt::com_ptr<DuplicateFileList> m_duplicateFiles = winrt::make_self<DuplicateFileList>();
     };
 }

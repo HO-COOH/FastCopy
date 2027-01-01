@@ -26,29 +26,6 @@ namespace winrt::FastCopy::implementation
         //Don't touch Window()/Hwnd()/AppWindow()/SetTitleBar() here, they make us the window content.
         //Parsing the XAML while already in the window's namescope puts the x:Load stubs in that namescope instead of ours, and FindName can't find them
         Global::UIThread = DispatcherQueue();
-
-        //The view model outlives this window, so its handlers hold it weakly. A strong ref would keep it alive past XAML shutdown
-		m_viewModel.DuplicateFiles().VectorChanged(
-            { get_weak(), [this](winrt::Windows::Foundation::Collections::IObservableVector<winrt::FastCopy::FileCompareViewModel> original, auto&&)
-            {
-				if (original.Size() == 0)
-				{
-					UnloadObject(DuplicateFileInfoGrid());
-					UnloadObject(ContinueButton());
-				}
-				else
-				{
-					DispatcherQueue().TryEnqueue({ get_weak(), [this]
-					{
-						FindName(L"ContinueButton");
-						FindName(L"DuplicateFileItems");
-						FindName(L"DuplicateFileInfoGrid");
-					} });
-				}
-
-				updateVisualStates();
-            } }
-        );
         Instance = this;
     }
 
@@ -59,6 +36,15 @@ namespace winrt::FastCopy::implementation
 		m_windowEffectHelper.SetTarget(*this, RootPanel());
 		m_windowEffectHelper.SetListenThemeChange();
 		BringToForegroundWhenVisible(reinterpret_cast<HWND>(Hwnd()));
+        m_stateManager.SetRoot(VisualStateRoot());
+
+        //The view model outlives this window, so its handlers hold it weakly. A strong ref would keep it alive past XAML shutdown
+        m_viewModel.DuplicateFiles().VectorChanged({ get_weak(),
+            [this](auto&&...)
+            {
+                updateVisualStates();
+            }
+        });
     }
 
     winrt::FastCopy::RobocopyViewModel CopyDialogWindow::ViewModel()
@@ -82,7 +68,7 @@ namespace winrt::FastCopy::implementation
 
     void CopyDialogWindow::ShowGraphButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
     {
-        m_showSpeedGraph = !m_showSpeedGraph;
+        m_stateManager.ToggleShowGraph();
         updateVisualStates();
     }
 
@@ -91,26 +77,7 @@ namespace winrt::FastCopy::implementation
         if (m_viewModel.State() == FastCopy::TaskbarState::Failed)
             return;
 
-        //Matching Sizes[]
-        constexpr wchar_t const* duplicateWindowSizeStates[]{ L"OneDuplicateWindowSize", L"TwoDuplicatesWindowSize", L"ManyDuplicatesWindowSize" };
-        static_assert(std::size(duplicateWindowSizeStates) == std::size(Sizes));
-
-        auto const duplicateCount = ViewModel().DuplicateFiles().Size();
-		winrt::Microsoft::UI::Xaml::VisualStateManager::GoToState(VisualStateRoot(), duplicateCount == 0 ? L"HideDuplicateFiles" : L"ShowDuplicateFiles", false);
-
-        //HideGraph targets SpeedGraph, which would realize its x:Load only to hide it
-		auto const showGraph = m_showSpeedGraph && duplicateCount == 0;
-        if (showGraph || SpeedGraph())
-			winrt::Microsoft::UI::Xaml::VisualStateManager::GoToState(VisualStateRoot(), showGraph ? L"ShowGraph" : L"HideGraph", false);
-
-		//window size states
-        winrt::Microsoft::UI::Xaml::VisualStateManager::GoToState(
-            VisualStateRoot(),
-            duplicateCount != 0 ? duplicateWindowSizeStates[(std::min<size_t>)(duplicateCount, std::size(Sizes)) - 1] :
-                showGraph ? L"GraphWindowSize" :
-                L"NormalWindowSize",
-            false
-        );
+        m_stateManager.Update(m_viewModel.m_duplicateFiles->Size(), SpeedGraph() != nullptr);
     }
 
     void CopyDialogWindow::WindowEx_Closed(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::WindowEventArgs const&)

@@ -30,7 +30,7 @@ namespace winrt::FastCopy::implementation
             .SetImplicitAnimations(InvalidSuffixTip());
 
         FastcopySettingsSingleInstanceLock::SetWindow(*this);
-        winrt::get_self<SettingsViewModel>(ViewModel())->WindowEffectHelperPtr = &m_windowEffectHelper;
+        m_viewModel.WindowEffectHelperPtr = &m_windowEffectHelper;
     }
 
     winrt::FastCopy::SettingsViewModel SettingsWindow::ViewModel()

@@ -1307,7 +1307,7 @@
                 <Grid
                     x:Name="DuplicateFileInfoGrid"
                     Grid.Row="3"
-                    x:Load="False">
+                    x:Load="{x:Bind local:CopyDialogWindow.IsNonZero(ViewModel.DuplicateFiles.Size), Mode=OneWay}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -1343,14 +1343,12 @@
                     <CheckBox
                         x:Uid="UseSourceCheckBox"
                         Grid.Row="1"
-                        IsChecked="{x:Bind ViewModel.UseSource, Mode=TwoWay}"
-                        IsThreeState="True" />
+                        IsChecked="{x:Bind ViewModel.UseSource, Mode=TwoWay}" />
                     <CheckBox
                         x:Uid="UseDestinationCheckBox"
                         Grid.Row="1"
                         Grid.Column="1"
-                        IsChecked="{x:Bind ViewModel.UseDestination, Mode=TwoWay}"
-                        IsThreeState="True" />
+                        IsChecked="{x:Bind ViewModel.UseDestination, Mode=TwoWay}" />
                     <Line
                         Grid.Row="1"
                         Grid.ColumnSpan="2"
@@ -1367,7 +1365,7 @@
                     <ItemsRepeater
                         x:Name="DuplicateFileItems"
                         Grid.Row="4"
-                        x:Load="False"
+                        x:Load="{x:Bind local:CopyDialogWindow.IsNonZero(ViewModel.DuplicateFiles.Size), Mode=OneWay}"
                         ItemsSource="{x:Bind ViewModel.DuplicateFiles}">
                         <ItemsRepeater.Layout>
                             <StackLayout Orientation="Vertical" />
@@ -1430,7 +1428,7 @@
                     Grid.Row="5"
                     Margin="0,8,-4,8"
                     HorizontalAlignment="Right"
-                    x:Load="False"
+                    x:Load="{x:Bind local:CopyDialogWindow.IsNonZero(ViewModel.DuplicateFiles.Size), Mode=OneWay}"
                     Click="{x:Bind ViewModel.ConfirmDuplicates}"
                     Style="{StaticResource AccentButtonStyle}" />
             </Grid>
@@ -1543,8 +1541,8 @@
                 </VisualStateGroup>
 
                 <!--
-                    The only group animating the window size, so states in other groups never fight over it. Chosen by CopyDialogWindow::updateVisualStates()
-                    Sizes are CopyDialogWindow::NormalSize and CopyDialogWindow::Sizes[], keep them in sync
+                    The only group animating the window size, so states in other groups never fight over it.
+                    Chosen by CopyDialogWindowStateManager::Update(); state names are listed there too, keep them in sync
                 -->
                 <VisualStateGroup x:Name="WindowSizeStates">
                     <VisualState x:Name="NormalWindowSize">
